@@ -163,9 +163,11 @@ export function PatientWorkspace({ children }: { children: ReactNode }) {
             align="end"
             items={[
               { id: "profile", label: "Your profile", onSelect: () => router.push("/patient/profile") },
-              ...(hasProviderApplication
-                ? [{ id: "provider-application", label: "Provider application status", onSelect: () => router.push("/provider") }]
-                : []),
+              {
+                id: "provider-application",
+                label: hasProviderApplication ? "Provider application status" : "Apply as a provider",
+                onSelect: () => router.push("/provider"),
+              },
               { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
             ]}
           />

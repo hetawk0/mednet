@@ -240,14 +240,14 @@ export function Drawer({
       className="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-md border border-border bg-surface p-0 text-ink shadow-overlay backdrop:bg-green-950/40 md:mt-0 md:ml-auto md:h-dvh md:max-h-none md:w-[28rem] md:rounded-none md:rounded-l-md"
     >
       <div className="flex h-full flex-col">
-        <div className="flex items-center gap-4 border-b border-border px-5 py-4">
+        <div className="flex shrink-0 items-center gap-4 border-b border-border px-5 py-4">
           <h2 id={`${id}-title`} className="min-w-0 flex-1 text-title text-ink">
             {title}
           </h2>
           <CloseButton onClick={dismiss} />
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
-        {footer ? <div className="flex flex-wrap gap-3 border-t border-border px-5 py-4">{footer}</div> : null}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">{children}</div>
+        {footer ? <div className="flex shrink-0 flex-wrap gap-3 border-t border-border px-5 py-4">{footer}</div> : null}
       </div>
     </dialog>
   );

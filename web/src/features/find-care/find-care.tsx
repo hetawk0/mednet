@@ -6,13 +6,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DoctorCard } from "@/components/healthcare/doctor-card";
 import { Button } from "@/components/ui/button";
-import { SearchInput } from "@/components/ui/inputs";
+import { SearchInput, SelectField } from "@/components/ui/inputs";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateMessage } from "@/components/ui/state-message";
 import { AvailabilityDrawer } from "./availability-drawer";
 import { CARE_TIME_ZONE_LABEL, formatNextAvailable } from "./format";
-import { DIRECTORY_FILTER_MAX, getProvider, listProviders, type DirectoryProvider } from "./provider-api";
+import { groupSpecialties } from "./specialty";
+import { DIRECTORY_FILTER_MAX, getProvider, listProviders, listSpecialties, type DirectoryProvider } from "./provider-api";
 
 const PAGE_SIZE = 12;
 
@@ -29,6 +30,11 @@ type Results =
   | { state: "loading" }
   | { state: "error" }
   | { state: "ready"; providers: DirectoryProvider[]; total: number; totalPages: number };
+
+type SpecialtyOptions =
+  | { state: "loading" }
+  | { state: "error" }
+  | { state: "ready"; options: Array<{ value: string; label: string }> };
 
 /** Public discovery path; the patient workspace hosts the same view at `/patient/find-a-doctor`. */
 export const FIND_CARE_PATH = "/find-care";
@@ -55,11 +61,31 @@ export function FindCare({ query, basePath = FIND_CARE_PATH }: { query: FindCare
   const router = useRouter();
   const [loaded, setLoaded] = useState<{ key: string; results: Results } | null>(null);
   const [fallbackProvider, setFallbackProvider] = useState<DirectoryProvider | null>(null);
+  const [specialtyOptions, setSpecialtyOptions] = useState<SpecialtyOptions>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
   const { search, specialty, page, provider: providerId, slot } = query;
+  const [specialtySelection, setSpecialtySelection] = useState({ query: specialty, value: specialty });
+  const selectedSpecialty = specialtySelection.query === specialty ? specialtySelection.value : specialty;
   // Results belong to the query that produced them; a new query reads as loading until it answers.
   const requestKey = JSON.stringify([search, specialty, page, attempt]);
   const results: Results = loaded?.key === requestKey ? loaded.results : { state: "loading" };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listSpecialties(controller.signal)
+      .then((specialties) => {
+        if (controller.signal.aborted) return;
+        setSpecialtyOptions({
+          state: "ready",
+          options: groupSpecialties(specialties).map(({ name, count }) => ({
+            value: name,
+            label: `${name} (${count})`,
+          })),
+        });
+      })
+      .catch(() => !controller.signal.aborted && setSpecialtyOptions({ state: "error" }));
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -110,11 +136,29 @@ export function FindCare({ query, basePath = FIND_CARE_PATH }: { query: FindCare
           maxLength={DIRECTORY_FILTER_MAX}
           fieldClassName="flex-1"
         />
-        {specialty ? <input type="hidden" name="specialty" value={specialty} /> : null}
+        <SelectField
+          name={selectedSpecialty ? "specialty" : undefined}
+          label="Department or specialty"
+          value={selectedSpecialty}
+          onChange={(event) => setSpecialtySelection({ query: specialty, value: event.target.value })}
+          disabled={specialtyOptions.state !== "ready"}
+          fieldClassName="md:w-72"
+          options={[
+            { value: "", label: "All departments" },
+            ...(specialtyOptions.state === "ready" ? specialtyOptions.options : []),
+          ]}
+        />
         <Button type="submit" className="md:w-40">
           Search
         </Button>
       </form>
+      {specialtyOptions.state === "loading" ? (
+        <p role="status" className="text-caption text-text-secondary">Loading departments…</p>
+      ) : specialtyOptions.state === "error" ? (
+        <p role="status" className="text-caption text-text-secondary">
+          Departments could not be loaded. You can still search by provider name or specialty.
+        </p>
+      ) : null}
 
       {specialty || search ? (
         <div className="flex flex-wrap items-center gap-2 text-data text-text-secondary">

@@ -147,7 +147,7 @@ function PatientRequestQueue({ type }: { type: "HOME_CARE" | "LABORATORY" }) {
                     selected={request.id === selectedId}
                     onSelect={() => setSelectedId(request.id)}
                     marker={type === "HOME_CARE" ? "HC" : "LAB"}
-                    title={`Request ${shortReference(request.id)}`}
+                    title={`${type === "HOME_CARE" ? "Home-care" : "Laboratory"} Request ${shortReference(request.id)}`}
                     meta={`Received ${formatAdminDateTime(request.createdAt)} · ${request.assignedStaffPublicId ? `Assigned to ${request.assignedStaffPublicId}` : "Not assigned"}`}
                     trailing={<ServiceRequestStatusBadge status={request.status} />}
                   />

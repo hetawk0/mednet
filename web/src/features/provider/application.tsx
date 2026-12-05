@@ -187,7 +187,15 @@ export function ApplicationForm({
       {intro ? <p className="mt-1.5 text-data text-text-secondary">{intro}</p> : null}
       <form noValidate onSubmit={submit} className="mt-5 grid gap-4 md:grid-cols-2" aria-label={title}>
         <TextInput label="Display name" required maxLength={PROVIDER_LIMITS.displayName} value={values.displayName} error={errors.displayName} description="For example, Dr. Mariama Cole" onChange={set("displayName")} />
-        <TextInput label="Specialty" required maxLength={PROVIDER_LIMITS.specialty} value={values.specialty} error={errors.specialty} onChange={set("specialty")} />
+        <TextInput
+          label="Profession or specialty"
+          description="For example, medical doctor — cardiology, pharmacist, nurse, laboratory scientist or physician assistant."
+          required
+          maxLength={PROVIDER_LIMITS.specialty}
+          value={values.specialty}
+          error={errors.specialty}
+          onChange={set("specialty")}
+        />
         <TextInput
           label="Licence or registration reference"
           required

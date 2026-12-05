@@ -100,7 +100,7 @@ describe("ApplicantDashboard", () => {
     expect(posts).toEqual([]);
 
     await userEvent.type(within(form).getByRole("textbox", { name: /Display name/ }), "Dr. Abena Sirleaf");
-    await userEvent.type(within(form).getByRole("textbox", { name: /Specialty/ }), "Family medicine");
+    await userEvent.type(within(form).getByRole("textbox", { name: /Profession or specialty/ }), "Family medicine");
     await userEvent.type(within(form).getByRole("textbox", { name: /Licence or registration reference/ }), "LMDC-2041");
     await userEvent.click(within(form).getByRole("button", { name: "Submit application" }));
 
@@ -113,7 +113,7 @@ describe("ApplicantDashboard", () => {
     const { onApplicationChanged } = renderDashboard(null);
     const form = screen.getByRole("form", { name: "Professional details" });
     await userEvent.type(within(form).getByRole("textbox", { name: /Display name/ }), "Dr. Abena Sirleaf");
-    await userEvent.type(within(form).getByRole("textbox", { name: /Specialty/ }), "Family medicine");
+    await userEvent.type(within(form).getByRole("textbox", { name: /Profession or specialty/ }), "Family medicine");
     await userEvent.type(within(form).getByRole("textbox", { name: /Licence or registration reference/ }), "LMDC-2041");
     await userEvent.click(within(form).getByRole("button", { name: "Submit application" }));
     await waitFor(() => expect(onApplicationChanged).toHaveBeenCalledTimes(1));

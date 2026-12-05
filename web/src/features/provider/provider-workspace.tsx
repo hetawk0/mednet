@@ -107,9 +107,8 @@ export function ProviderWorkspace({ children }: { children: ReactNode }) {
         if (signal.aborted) return;
         if (!session) return signedOut();
         if (session.role === "PATIENT") {
-          // Applicants sign in with the PATIENT role until approved (SecurityConfig). Show their onboarding
-          // here; patients who never applied go to their own workspace. The account type only picks this
-          // view: the API still refuses every provider endpoint to this session.
+          // Applicants sign in with the PATIENT role until approved (SecurityConfig). A patient with no
+          // application can start one here; the API still refuses every provider endpoint to this session.
           providerApi
             .application(signal)
             .then((application) => !signal.aborted && setAccess({ state: "applicant", session, application }))
@@ -117,9 +116,7 @@ export function ProviderWorkspace({ children }: { children: ReactNode }) {
               if (signal.aborted) return;
               if (error instanceof ApiRequestError && error.isUnauthenticated) return signedOut();
               if (!(error instanceof ApiRequestError && error.status === 404)) return setAccess({ state: "error" });
-              if (isProviderApplicant(session)) return setAccess({ state: "applicant", session, application: null });
-              setAccess({ state: "redirecting" });
-              router.replace(homePathForRole(session.role));
+              setAccess({ state: "applicant", session, application: null });
             });
           return;
         }

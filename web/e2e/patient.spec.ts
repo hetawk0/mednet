@@ -216,10 +216,32 @@ test.describe("patient workspace", () => {
     await expect(page.getByRole("navigation", { name: "Doctor workspace" })).toHaveCount(0);
   });
 
-  test("patients who never applied have no application link", async ({ page }) => {
+  test("patients who never applied can submit an application from the account menu", async ({ page }) => {
+    const log = await stubPatientApi(page);
+    await page.goto("/patient/help");
+    await page.getByRole("button", { name: "Account" }).click();
+    await page.getByRole("menuitem", { name: "Apply as a provider" }).click();
+    await expect(page).toHaveURL(/\/provider$/);
+    const form = page.getByRole("form", { name: "Professional details" });
+    await expect(form).toBeVisible();
+    await page.getByLabel("Display name").fill("Dr. James Brown");
+    await page.getByLabel("Profession or specialty").fill("Medical doctor — Cardiology");
+    await page.getByLabel("Licence or registration reference").fill("LMDC-4001");
+    await page.getByRole("button", { name: "Submit application" }).click();
+    await expect(page.getByText("Under review").first()).toBeVisible();
+    expect(log.requests).toContainEqual({
+      method: "POST",
+      path: "/providers/applications",
+      body: { displayName: "Dr. James Brown", specialty: "Medical doctor — Cardiology", credentialReference: "LMDC-4001" },
+      csrf: "test-token",
+    });
+  });
+
+  test("patients without an application have a visible provider action", async ({ page }) => {
     await stubPatientApi(page);
     await page.goto("/patient/help");
     await page.getByRole("button", { name: "Account" }).click();
+    await expect(page.getByRole("menuitem", { name: "Apply as a provider" })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: "Provider application status" })).toHaveCount(0);
   });

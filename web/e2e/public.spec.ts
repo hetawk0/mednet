@@ -23,9 +23,18 @@ const slots = [
 const page = (content: unknown[]) => ({ content, totalElements: content.length, totalPages: 1, number: 0, size: 25 });
 
 async function stubApi(p: Page, { down = false } = {}) {
-  await p.route("**/api/v1/providers?**", (route) =>
-    down ? route.fulfill({ status: 502, body: "" }) : route.fulfill({ json: page(providers) }),
-  );
+  await p.route("**/api/v1/providers?**", (route) => {
+    if (down) return route.fulfill({ status: 502, body: "" });
+    const url = new URL(route.request().url());
+    const specialty = url.searchParams.get("specialty")?.toLowerCase() ?? "";
+    const search = url.searchParams.get("search")?.toLowerCase() ?? "";
+    const filtered = providers.filter(
+      (provider) =>
+        (!specialty || provider.specialty.toLowerCase().includes(specialty)) &&
+        (!search || `${provider.displayName} ${provider.specialty}`.toLowerCase().includes(search)),
+    );
+    return route.fulfill({ json: page(filtered) });
+  });
   await p.route("**/api/v1/providers/*/availability**", (route) => route.fulfill({ json: page(slots) }));
   await p.route("**/api/v1/providers/specialties", (route) => (down ? route.fulfill({ status: 502, body: "" }) : route.fulfill({ json: specialties })));
   await p.route(/\/api\/v1\/providers\/p\d$/, (route) => {
@@ -103,13 +112,41 @@ test.describe("public pages", () => {
 
   test("placeholder pages say their content is pending and invent nothing", async ({ page: p }) => {
     await stubApi(p);
-    for (const path of ["/for-providers", "/help", "/contact", "/privacy", "/accessibility", "/terms"]) {
+    for (const path of ["/help", "/privacy", "/accessibility", "/terms"]) {
       await p.goto(path);
       await expect(p.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(p.getByText("Its content has not been approved for publication yet.")).toBeVisible();
       await expectNoHorizontalScroll(p);
       await expectNoAxeViolations(p);
     }
+  });
+
+  test("publishes the supplied About, contact and provider requirements", async ({ page: p }) => {
+    await stubApi(p);
+    await p.goto("/about");
+    await expect(p.getByText(/MedNet is a digital healthcare platform committed to transforming healthcare access in Liberia/)).toBeVisible();
+
+    await p.goto("/contact");
+    await expect(p.getByRole("link", { name: "+231 775 773 955" })).toHaveAttribute("href", "tel:+231775773955");
+    await expect(p.getByRole("link", { name: "mednet913@gmail.com" })).toHaveAttribute("href", "mailto:mednet913@gmail.com");
+    await expect(p.getByText("Johnsonville, Montserrado County, Liberia")).toBeVisible();
+
+    await p.goto("/for-providers");
+    const requirements = p.getByRole("region", { name: "Professional requirements" });
+    for (const credential of [
+      "Medical license",
+      "Pharmaceutical license",
+      "Nursing license",
+      "Laboratory science license",
+      "Physician assistant license",
+    ]) {
+      await expect(requirements).toContainText(credential);
+    }
+    await expect(p.getByRole("link", { name: "Apply as a provider" })).toHaveAttribute("href", "/sign-up/provider");
+    await expect(p.getByRole("link", { name: "Already started? Sign in to continue" })).toHaveAttribute(
+      "href",
+      "/sign-in?redirect=%2Fprovider",
+    );
   });
 
   test("homepage shows only real specialties, real providers and no fees", async ({ page: p }) => {
@@ -133,6 +170,26 @@ test.describe("public pages", () => {
     await p.goto("/find-care");
     await expect(p.getByText("Providers could not be loaded")).toBeVisible();
     await expect(p.getByRole("button", { name: "Try again" })).toBeVisible();
+  });
+
+  test("patients can browse providers by department or specialty", async ({ page: p }) => {
+    await stubApi(p);
+    await p.goto("/find-care");
+    const department = p.getByRole("combobox", { name: "Department or specialty" });
+    await expect(department).toBeEnabled();
+    await department.selectOption("Family medicine");
+    await p.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(p).toHaveURL(/specialty=Family\+medicine/);
+    await expect(p.getByText("2 providers found")).toBeVisible();
+    await expect(p.getByText("Dr. Ama Kollie")).toBeVisible();
+    await expect(p.getByText("Dr. Joseph Tarr")).toHaveCount(0);
+
+    await p.getByRole("link", { name: "Remove specialty filter: Family medicine" }).click();
+    await expect(p).toHaveURL(/\/find-care$/);
+    await p.getByRole("combobox", { name: "Department or specialty" }).selectOption("");
+    await p.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(p).toHaveURL(/\/find-care(?:\?search=)?$/);
+    expect(new URL(p.url()).searchParams.has("specialty")).toBe(false);
   });
 
   test("open times drawer: keyboard, Escape and focus", async ({ page: p }) => {

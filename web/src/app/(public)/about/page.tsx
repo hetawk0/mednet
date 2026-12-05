@@ -5,9 +5,9 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card, Eyebrow } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "How MedNet works",
+  title: "About MedNet",
   description:
-    "How patients find approved doctors and request care through MedNet, and how MedNet protects access to health information.",
+    "MedNet connects people in Liberia with healthcare professionals and services through technology and patient-centered digital healthcare.",
 };
 
 /**
@@ -56,8 +56,8 @@ export default function AboutPage() {
   return (
     <main id="main-content">
       <PageIntro
-        eyebrow="How MedNet works"
-        title="One place for the steps around your care"
+        eyebrow="About MedNet"
+        title="Healthcare access, connected for Liberia"
         actions={
           <>
             <ButtonLink href="/find-care">Find a doctor</ButtonLink>
@@ -67,8 +67,12 @@ export default function AboutPage() {
           </>
         }
       >
-        MedNet helps you find an approved doctor in Liberia, request an appointment and keep track of your care.
-        Diagnosis and treatment are provided by healthcare professionals. MedNet does not replace emergency services.
+        MedNet is a digital healthcare platform committed to transforming healthcare access in Liberia through technology and
+        innovation. We connect people with healthcare professionals and services, making healthcare more accessible, convenient
+        and patient-centered. Through appointment booking, textual consultations, laboratory services, home healthcare requests,
+        and other digital healthcare solutions, we aim to bridge the gap between people and the care they need. Guided by our
+        commitment to accessibility, integrity, innovation and compassion, we are building a more connected healthcare
+        experience for Liberia.
       </PageIntro>
 
       <section aria-labelledby="patients-title" className="bg-surface-warm">

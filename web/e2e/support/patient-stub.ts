@@ -150,6 +150,17 @@ export async function stubPatientApi(
   const consultations: Record<string, { id: string; appointmentId: string; status: string; openedAt: string; endedAt: null }> = {};
   const consultationMessages: Array<{ id: string; senderAccountId: string; body: string; createdAt: string }> = [];
   const data = fixtures();
+  let application = options.providerApplication
+    ? {
+        id: "app-ama",
+        displayName: "Dr. Ama Kollie",
+        specialty: "Family medicine",
+        credentialReference: "LMDC-3001",
+        status: options.providerApplication,
+        createdAt: "2026-10-01T09:00:00Z",
+        reviewedAt: null,
+      }
+    : null;
   if (options.empty) {
     for (const key of ["appointments", "records", "labResults", "labRequests", "homeCare", "notifications", "conversations", "messages", "medications", "vitals"] as const) {
       (data[key] as unknown[]).length = 0;
@@ -175,24 +186,27 @@ export async function stubPatientApi(
       if (options.signedOut) return route.fulfill(problem(401, "Sign-in required"));
       return route.fulfill(json({ email: "james@mednet.test", role: options.role ?? "PATIENT" }));
     }
-    if (path === "/providers/me/application" && options.providerApplication) {
-      return route.fulfill(
-        json({
-          id: "app-ama",
-          displayName: "Dr. Ama Kollie",
-          specialty: "Family medicine",
-          credentialReference: "LMDC-3001",
-          status: options.providerApplication,
-          createdAt: "2026-10-01T09:00:00Z",
-          reviewedAt: null,
-        }),
-      );
-    }
+    if (path === "/providers/me/application" && application) return route.fulfill(json(application));
     if (path === "/auth/logout") {
       options.signedOut = true;
       return route.fulfill({ status: 204 });
     }
     if (options.apiDown) return route.fulfill(problem(503, "Service unavailable"));
+
+    if (path === "/providers/me/application") return route.fulfill(problem(404, "Provider application not found"));
+    if (path === "/providers/applications" && method === "POST") {
+      application = {
+        id: "app-new",
+        displayName: body.displayName,
+        specialty: body.specialty,
+        credentialReference: body.credentialReference,
+        status: "PENDING",
+        createdAt: iso(0),
+        reviewedAt: null,
+      };
+      options.providerApplication = "PENDING";
+      return route.fulfill(json(application));
+    }
 
     if (path === "/patients/me/profile") {
       if (method === "PUT") {
