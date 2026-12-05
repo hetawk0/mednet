@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { LAB_IDS, stubLaboratoryApi } from "./support/laboratory-stub";
+import { accountAction, openAccountActions } from "./support/workspace-ui";
 
 /**
  * Laboratory workspace (Phase 4F) with the API stubbed in the browser: layout at 390/820/1440, WCAG
@@ -204,11 +205,11 @@ test.describe("laboratory access", () => {
     await expect(page.getByText("Fasting blood glucose")).toHaveCount(0);
   });
 
-  test("sign-out returns to sign-in", async ({ page }) => {
+  test("sign-out returns to sign-in", async ({ page }, testInfo) => {
     const log = await stubLaboratoryApi(page);
     await page.goto("/laboratory");
-    await page.getByRole("button", { name: "Account" }).click();
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    const actions = await openAccountActions(page, "Laboratory workspace", testInfo.project.name === "compact");
+    await accountAction(actions, "Sign out", testInfo.project.name === "compact").click();
     await expect(page).toHaveURL(/\/sign-in$/);
     expect(log.requests).toContainEqual(expect.objectContaining({ method: "POST", path: "/auth/logout" }));
   });

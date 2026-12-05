@@ -93,7 +93,7 @@ export function RecordSharingPanel() {
                   <Button
                     size="sm"
                     variant={granted ? "tertiary" : "secondary"}
-                    aria-label={granted ? `Withdraw access for ${member.name}` : `Allow ${member.name} to see your records`}
+                    aria-label={granted ? `Withdraw access for ${member.name}` : `Allow access for ${member.name}`}
                     onClick={() => {
                       setNotice(null);
                       setPending({ member, grant: !granted });

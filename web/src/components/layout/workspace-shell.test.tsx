@@ -31,7 +31,7 @@ describe("WorkspaceShell", () => {
     );
   });
 
-  it("numbers operations navigation instead of using icons", () => {
+  it("keeps accessible labels and compact icons for numbered navigation", () => {
     pathname.current = "/admin";
     render(
       <WorkspaceShell
@@ -46,6 +46,7 @@ describe("WorkspaceShell", () => {
     const nav = screen.getByRole("navigation", { name: "Administrator workspace" });
     const links = within(nav).getAllByRole("link");
     expect(links[0]).toHaveTextContent("01");
+    expect(links[0].querySelector("svg")).not.toBeNull();
     expect(links[0]).toHaveAccessibleName("Overview");
     expect(links[0]).toHaveAttribute("aria-current", "page");
   });

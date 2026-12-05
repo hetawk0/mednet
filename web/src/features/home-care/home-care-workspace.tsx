@@ -89,25 +89,28 @@ export function HomeCareWorkspace({ children }: { children: ReactNode }) {
     );
   }
 
+  const accountItems = [
+    { id: "account", label: "Your account", onSelect: () => router.push("/home-care/profile") },
+    { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
+  ];
+
   return (
     <WorkspaceShell
       workspaceId="home-care"
       user={{ name: access.session.email, description: "Home-care partner" }}
       eyebrow="Current workspace"
       title={pageTitle(pathname)}
+      mobileAccountItems={accountItems}
       actions={
         <Menu
           label={
             <>
               <UserRound aria-hidden size={18} strokeWidth={1.8} className="md:hidden" />
-              <span className="sr-only md:not-sr-only">Account</span>
+              <span className="not-sr-only">Account</span>
             </>
           }
           align="end"
-          items={[
-            { id: "account", label: "Your account", onSelect: () => router.push("/home-care/profile") },
-            { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
-          ]}
+          items={accountItems}
         />
       }
     >

@@ -5,6 +5,7 @@ import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 
 import com.mednet.admin.data.PlatformAccountRepository;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -13,7 +14,8 @@ class AdminAuthControllerTests {
     @Test
     void sessionPrefersMedNetRoleOverGenericSpringUserAuthority() {
         AdminAuthController controller = new AdminAuthController(
-                "", "", "", new StaticListableBeanFactory().getBeanProvider(PlatformAccountRepository.class));
+                new StaticListableBeanFactory().getBeanProvider(ClientRegistrationRepository.class),
+                new StaticListableBeanFactory().getBeanProvider(PlatformAccountRepository.class));
         TestingAuthenticationToken authentication = new TestingAuthenticationToken(
                 "patient@example.test",
                 null,

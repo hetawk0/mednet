@@ -20,8 +20,12 @@ import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.servlet.http.HttpServletRequest;
 
 import com.mednet.admin.app.AdminWorkflowService;
+import com.mednet.admin.app.SystemDataResetService;
+import com.mednet.admin.app.SystemDataResetService.ResetPreview;
+import com.mednet.admin.app.SystemDataResetService.ResetResult;
 import com.mednet.admin.data.AdminWorkflowModels.AdminAuditEvent;
 import com.mednet.admin.data.AdminWorkflowModels.PlatformAccount;
 import com.mednet.admin.data.AdminWorkflowModels.ProviderApplication;
@@ -36,10 +40,33 @@ public class AdminWorkflowController {
 
     private final AdminWorkflowService service;
     private final AppointmentService appointments;
+    private final SystemDataResetService dataReset;
 
-    public AdminWorkflowController(AdminWorkflowService service, AppointmentService appointments) {
+    public AdminWorkflowController(
+            AdminWorkflowService service, AppointmentService appointments, SystemDataResetService dataReset) {
         this.service = service;
         this.appointments = appointments;
+        this.dataReset = dataReset;
+    }
+
+    @GetMapping("/system-reset")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('SUPER_ADMIN')")
+    public ResetPreview systemResetPreview(Authentication actor, HttpServletRequest request) {
+        return dataReset.preview(actorEmail(actor), currentSessionId(request));
+    }
+
+    @PostMapping("/system-reset")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('SUPER_ADMIN')")
+    public ResetResult resetSystemData(
+            @Valid @RequestBody SystemResetRequest resetRequest,
+            Authentication actor,
+            HttpServletRequest request) {
+        return dataReset.reset(actorEmail(actor), currentSessionId(request), resetRequest.confirmation());
+    }
+
+    private static String currentSessionId(HttpServletRequest request) {
+        var session = request.getSession(false);
+        return session == null ? null : session.getId();
     }
 
     @GetMapping("/appointments")
@@ -209,7 +236,7 @@ public class AdminWorkflowController {
     }
 
     public record UpdateAccountRequest(
-            @NotBlank @Size(max = 160) String displayName,
+            @Size(max = 160) String displayName,
             @NotBlank @Email @Size(max = 254) String email,
             @NotBlank String accountType,
             @Size(min = 12, max = 72) String password) {
@@ -228,5 +255,8 @@ public class AdminWorkflowController {
     }
 
     public record VerificationRequest(@NotNull Boolean emailVerified) {
+    }
+
+    public record SystemResetRequest(@NotBlank @Size(max = 40) String confirmation) {
     }
 }

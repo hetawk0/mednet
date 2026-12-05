@@ -145,6 +145,16 @@ export function PatientWorkspace({ children }: { children: ReactNode }) {
     }
   }
 
+  const accountItems = [
+    { id: "profile", label: "Your profile", onSelect: () => router.push("/patient/profile") },
+    {
+      id: "provider-application",
+      label: hasProviderApplication ? "Provider application status" : "Apply as a provider",
+      onSelect: () => router.push("/provider"),
+    },
+    { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
+  ];
+
   return (
     <PatientContext.Provider value={{ session: access.session, profile, setProfile }}>
       <WorkspaceShell
@@ -152,24 +162,17 @@ export function PatientWorkspace({ children }: { children: ReactNode }) {
         user={{ name: fullName || access.session.email, description: "Patient account" }}
         eyebrow={overview ? (now ? formatHeaderDate(now) : " ") : "Patient workspace"}
         title={overview ? (now ? greeting(fullName, now) : "Welcome") : pageTitle(pathname)}
+        mobileAccountItems={accountItems}
         actions={
           <Menu
             label={
               <>
                 <UserRound aria-hidden size={18} strokeWidth={1.8} className="md:hidden" />
-                <span className="sr-only md:not-sr-only">Account</span>
+                <span className="not-sr-only">Account</span>
               </>
             }
             align="end"
-            items={[
-              { id: "profile", label: "Your profile", onSelect: () => router.push("/patient/profile") },
-              {
-                id: "provider-application",
-                label: hasProviderApplication ? "Provider application status" : "Apply as a provider",
-                onSelect: () => router.push("/provider"),
-              },
-              { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
-            ]}
+            items={accountItems}
           />
         }
       >

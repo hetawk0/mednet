@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { stubProviderApi } from "./support/provider-stub";
+import { openWorkspaceNavigation } from "./support/workspace-ui";
 
 /**
  * Doctor workspace (Phase 4D) with the API stubbed in the browser: layout at 390/820/1440, WCAG A/AA,
@@ -90,7 +91,7 @@ test.describe("doctor workspace", () => {
   test("propose a new time from open times", async ({ page }) => {
     const log = await stubProviderApi(page);
     await page.goto("/provider/appointments?tab=upcoming");
-    await page.getByRole("button", { name: "Propose a new time to James Brown" }).click();
+    await page.getByRole("button", { name: "Propose new time to James Brown" }).click();
     const dialog = page.getByRole("dialog", { name: "Propose a new time" });
     await dialog.getByRole("button", { name: "Propose this time" }).click();
     await expect(dialog.getByText("Choose a new time.")).toBeVisible();
@@ -105,7 +106,7 @@ test.describe("doctor workspace", () => {
   test("mark an ended appointment completed", async ({ page }) => {
     const log = await stubProviderApi(page);
     await page.goto("/provider/appointments?tab=history");
-    await page.getByRole("button", { name: "Mark appointment with James Brown completed" }).click();
+    await page.getByRole("button", { name: "Mark completed for appointment with James Brown" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Mark completed" }).click();
     await expect(page.getByText("Appointment marked as completed.")).toBeVisible();
     expect(log.requests.at(-1)).toMatchObject({ path: "/appointments/apt-ended", body: { action: "COMPLETE" } });
@@ -410,10 +411,10 @@ test.describe("provider onboarding", () => {
     await expect(page.getByRole("list", { name: "Application updates" })).toHaveCount(0);
   });
 
-  test("an approved provider who signs in again gets the doctor workspace", async ({ page }) => {
+  test("an approved provider who signs in again gets the doctor workspace", async ({ page }, testInfo) => {
     await stubProviderApi(page, { role: "PROVIDER", accountType: "PROVIDER", application: "APPROVED" });
     await page.goto("/provider");
-    await expect(page.getByRole("navigation", { name: "Doctor workspace" })).toBeVisible();
+    await expect(await openWorkspaceNavigation(page, "Doctor workspace", testInfo.project.name === "compact")).toBeVisible();
     await expect(page.getByRole("list", { name: "Provider sign-up steps" })).toHaveCount(0);
   });
 });

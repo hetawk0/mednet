@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { stubPatientApi } from "./support/patient-stub";
+import { accountAction, openAccountActions, openWorkspaceNavigation } from "./support/workspace-ui";
 
 /**
  * Patient workspace (Phase 4C) with the API stubbed in the browser: layout at 390/820/1440,
@@ -164,7 +165,7 @@ test.describe("patient workspace", () => {
   test("allow a doctor to see records", async ({ page }) => {
     const log = await stubPatientApi(page);
     await page.goto("/patient/records?tab=sharing");
-    await page.getByRole("button", { name: "Allow Dr. Samuel Kollie to see your records" }).click();
+    await page.getByRole("button", { name: "Allow access for Dr. Samuel Kollie" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Allow access" }).click();
     await expect(page.getByText("Dr. Samuel Kollie can now see your records.")).toBeVisible();
     expect(log.requests).toContainEqual({ method: "POST", path: "/patients/me/record-consents", body: { providerId: "prov-kollie" }, csrf: "test-token" });
@@ -196,31 +197,31 @@ test.describe("patient workspace", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/, Ama$/);
   });
 
-  test("account menu signs out", async ({ page }) => {
+  test("account actions sign out", async ({ page }, testInfo) => {
     const log = await stubPatientApi(page);
     await page.goto("/patient/help");
-    await page.getByRole("button", { name: "Account" }).click();
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    const actions = await openAccountActions(page, "Patient workspace", testInfo.project.name === "compact");
+    await accountAction(actions, "Sign out", testInfo.project.name === "compact").click();
     await expect(page).toHaveURL(/\/sign-in$/);
     expect(log.requests).toContainEqual(expect.objectContaining({ method: "POST", path: "/auth/logout" }));
   });
 
-  test("patients who applied to provide care get a link to their application status", async ({ page }) => {
+  test("patients who applied to provide care get a link to their application status", async ({ page }, testInfo) => {
     await stubPatientApi(page, { providerApplication: "PENDING" });
     await page.goto("/patient/help");
-    await page.getByRole("button", { name: "Account" }).click();
-    await page.getByRole("menuitem", { name: "Provider application status" }).click();
+    const actions = await openAccountActions(page, "Patient workspace", testInfo.project.name === "compact");
+    await accountAction(actions, "Provider application status", testInfo.project.name === "compact").click();
     await expect(page).toHaveURL(/\/provider$/);
     await expect(page.getByText("Under review").first()).toBeVisible();
     // Applicants see their status only, never the doctor workspace navigation.
     await expect(page.getByRole("navigation", { name: "Doctor workspace" })).toHaveCount(0);
   });
 
-  test("patients who never applied can submit an application from the account menu", async ({ page }) => {
+  test("patients who never applied can submit an application from account actions", async ({ page }, testInfo) => {
     const log = await stubPatientApi(page);
     await page.goto("/patient/help");
-    await page.getByRole("button", { name: "Account" }).click();
-    await page.getByRole("menuitem", { name: "Apply as a provider" }).click();
+    const actions = await openAccountActions(page, "Patient workspace", testInfo.project.name === "compact");
+    await accountAction(actions, "Apply as a provider", testInfo.project.name === "compact").click();
     await expect(page).toHaveURL(/\/provider$/);
     const form = page.getByRole("form", { name: "Professional details" });
     await expect(form).toBeVisible();
@@ -237,13 +238,14 @@ test.describe("patient workspace", () => {
     });
   });
 
-  test("patients without an application have a visible provider action", async ({ page }) => {
+  test("patients without an application have a visible provider action", async ({ page }, testInfo) => {
     await stubPatientApi(page);
     await page.goto("/patient/help");
-    await page.getByRole("button", { name: "Account" }).click();
-    await expect(page.getByRole("menuitem", { name: "Apply as a provider" })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Provider application status" })).toHaveCount(0);
+    const compact = testInfo.project.name === "compact";
+    const actions = await openAccountActions(page, "Patient workspace", compact);
+    await expect(accountAction(actions, "Apply as a provider", compact)).toBeVisible();
+    await expect(accountAction(actions, "Sign out", compact)).toBeVisible();
+    await expect(accountAction(actions, "Provider application status", compact)).toHaveCount(0);
   });
 
   test("overview details link opens the appointment details", async ({ page }) => {
@@ -323,12 +325,12 @@ test.describe("patient workspace", () => {
     await expect(page.getByRole("dialog", { name: "Appointment details" })).toContainText("Appointment not found");
   });
 
-  test("find a doctor keeps the workspace path", async ({ page }) => {
+  test("find a doctor keeps the workspace path", async ({ page }, testInfo) => {
     await stubPatientApi(page);
     await page.goto("/patient/find-a-doctor");
     await page.getByRole("searchbox", { name: "Doctor name or specialty" }).fill("Cole");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page).toHaveURL(/\/patient\/find-a-doctor\?search=Cole$/);
-    await expect(page.getByRole("link", { name: "Patient workspace" }).or(page.getByRole("navigation", { name: "Patient workspace" }))).toBeVisible();
+    await expect(await openWorkspaceNavigation(page, "Patient workspace", testInfo.project.name === "compact")).toBeVisible();
   });
 });

@@ -214,7 +214,7 @@ export function ConfirmDialog({
   );
 }
 
-/** Drawer/Detail: right-hand side sheet from 768px, full-width bottom sheet below. */
+/** Drawer/Detail: side sheet by default, with optional left placement for workspace navigation. */
 export function Drawer({
   open,
   onClose,
@@ -222,6 +222,7 @@ export function Drawer({
   children,
   footer,
   initialFocus,
+  side = "right",
 }: {
   open: boolean;
   onClose: () => void;
@@ -229,6 +230,7 @@ export function Drawer({
   children: ReactNode;
   footer?: ReactNode;
   initialFocus?: RefObject<HTMLElement | null>;
+  side?: "left" | "right";
 }) {
   const { ref, backdropHandlers, dismiss } = useModalDialog({ open, onClose, initialFocus, dismissible: true });
   const id = useId();
@@ -237,7 +239,12 @@ export function Drawer({
       ref={ref}
       aria-labelledby={`${id}-title`}
       {...backdropHandlers}
-      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-md border border-border bg-surface p-0 text-ink shadow-overlay backdrop:bg-green-950/40 md:mt-0 md:ml-auto md:h-dvh md:max-h-none md:w-[28rem] md:rounded-none md:rounded-l-md"
+      className={cn(
+        "border border-border bg-surface p-0 text-ink shadow-overlay backdrop:bg-green-950/40",
+        side === "left"
+          ? "m-0 mr-auto h-dvh max-h-none w-[min(88vw,20rem)] max-w-none rounded-none rounded-r-md"
+          : "m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-md md:mt-0 md:ml-auto md:h-dvh md:max-h-none md:w-[28rem] md:rounded-none md:rounded-l-md",
+      )}
     >
       <div className="flex h-full flex-col">
         <div className="flex shrink-0 items-center gap-4 border-b border-border px-5 py-4">

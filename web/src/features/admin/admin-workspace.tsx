@@ -91,6 +91,10 @@ export function AdminWorkspace({ children }: { children: ReactNode }) {
   const workspaceId = workspaceIdForRole(access.role);
   const workspace = WORKSPACES[workspaceId];
   const inWorkspace = routeBelongsToWorkspace(access.role, pathname);
+  const accountItems = [
+    { id: "account", label: "Account settings", onSelect: () => router.push("/account") },
+    { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
+  ];
 
   return (
     <AdminContext.Provider value={{ session: access.session, role: access.role, can: adminCapabilities(access.role) }}>
@@ -99,19 +103,17 @@ export function AdminWorkspace({ children }: { children: ReactNode }) {
         user={{ name: access.session.email, description: workspace.name }}
         eyebrow="Current workspace"
         title={workspace.name}
+        mobileAccountItems={accountItems}
         actions={
           <Menu
             label={
               <>
                 <UserRound aria-hidden size={18} strokeWidth={1.8} className="md:hidden" />
-                <span className="sr-only md:not-sr-only">Account</span>
+                <span className="not-sr-only">Account</span>
               </>
             }
             align="end"
-            items={[
-              { id: "account", label: "Account settings", onSelect: () => router.push("/account") },
-              { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
-            ]}
+            items={accountItems}
           />
         }
       >

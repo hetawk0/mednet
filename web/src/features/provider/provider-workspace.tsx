@@ -215,6 +215,10 @@ export function ProviderWorkspace({ children }: { children: ReactNode }) {
   const overview = pathname === "/provider";
   // Unapproved accounts see their application status everywhere except their profile.
   const gated = !approved && pathname !== "/provider/profile";
+  const accountItems = [
+    { id: "profile", label: "Your profile", onSelect: () => router.push("/provider/profile") },
+    { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
+  ];
 
   return (
     <ProviderContext.Provider value={{ session: access.session, application, provider: approved, reloadApplication }}>
@@ -223,19 +227,17 @@ export function ProviderWorkspace({ children }: { children: ReactNode }) {
         user={{ name: displayName || access.session.email, description: approved ? "Approved provider" : "Provider account" }}
         eyebrow={overview ? (now ? formatHeaderDate(now) : " ") : "Doctor workspace"}
         title={overview ? (now && approved ? doctorGreeting(displayName, now) : "Overview") : pageTitle(pathname)}
+        mobileAccountItems={accountItems}
         actions={
           <Menu
             label={
               <>
                 <UserRound aria-hidden size={18} strokeWidth={1.8} className="md:hidden" />
-                <span className="sr-only md:not-sr-only">Account</span>
+                <span className="not-sr-only">Account</span>
               </>
             }
             align="end"
-            items={[
-              { id: "profile", label: "Your profile", onSelect: () => router.push("/provider/profile") },
-              { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
-            ]}
+            items={accountItems}
           />
         }
       >

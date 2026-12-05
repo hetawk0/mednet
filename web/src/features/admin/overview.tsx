@@ -15,6 +15,7 @@ import { useAdmin } from "./admin-workspace";
 import { AdminPageHeading, formatAdminDateTime, formatAdminTime } from "./frame";
 import { useOverview } from "./operations";
 import { auditActionLabel, providerStatus, shortReference } from "./permissions";
+import { SystemDataResetCard } from "./system-data-reset";
 
 export function AdminOverviewPage() {
   const { role } = useAdmin();
@@ -193,6 +194,7 @@ function SuperAdministratorOverview() {
           </ButtonLink>
         </div>
       </Card>
+      <SystemDataResetCard />
     </>
   );
 }

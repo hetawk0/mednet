@@ -71,6 +71,75 @@ for (const [role, views, title] of [
   });
 }
 
+test("workspace navigation adapts to the viewport", async ({ page }, testInfo) => {
+  await stubAdminApi(page, { role: "SUPER_ADMIN" });
+  await page.goto("/admin");
+
+  const mobileMenu = page.getByRole("button", { name: "Open workspace navigation" });
+  if (testInfo.project.name === "compact") {
+    await expect(mobileMenu).toBeVisible();
+    await expect(page.getByRole("complementary")).toBeHidden();
+    await expectNoHorizontalScroll(page);
+
+    await mobileMenu.click();
+    const drawer = page.getByRole("dialog", { name: "Super administrator workspace" });
+    const nav = drawer.getByRole("navigation", { name: "Super administrator workspace" });
+    await expect(drawer).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Users and roles" })).toBeVisible();
+    await expect(nav.getByText("Users and roles", { exact: true })).toBeVisible();
+    const accountOptions = drawer.getByRole("region", { name: "Account options" });
+    await expect(accountOptions.getByRole("button", { name: "Account settings" })).toBeVisible();
+    await expect(accountOptions.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(drawer.getByRole("menu")).toHaveCount(0);
+    await expectNoAxeViolations(page);
+
+    await page.keyboard.press("Escape");
+    await expect(drawer).not.toBeVisible();
+    await expect(mobileMenu).toBeFocused();
+    await mobileMenu.click();
+    await drawer.getByRole("link", { name: "Users and roles" }).click();
+    await expect(page).toHaveURL(/\/admin\/users$/);
+    await expect(drawer).not.toBeVisible();
+    await expectNoHorizontalScroll(page);
+    return;
+  }
+
+  await expect(mobileMenu).toBeHidden();
+  const nav = page.getByRole("navigation", { name: "Super administrator workspace" });
+  await expect(nav).toBeVisible();
+  const usersLink = nav.getByRole("link", { name: "Users and roles" });
+  if (testInfo.project.name === "medium") {
+    await expect(usersLink.locator("svg")).toBeVisible();
+  } else {
+    await expect(usersLink.getByText("02", { exact: true })).toBeVisible();
+  }
+  await expectNoHorizontalScroll(page);
+});
+
+test("the superadministrator reset previews impact and requires the exact phrase", async ({ page }) => {
+  const log = await stubAdminApi(page);
+  await page.goto("/admin");
+
+  await expect(page.getByRole("heading", { name: "Destructive system reset" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Reset preview" })).toContainText("Patient profiles");
+  const confirmation = page.getByRole("textbox", { name: "Type RESET MEDNET DATA to confirm" });
+  const reset = page.getByRole("button", { name: "Reset all MedNet data" });
+  await expect(reset).toBeDisabled();
+  await confirmation.fill("RESET MEDNET DATA ");
+  await expect(reset).toBeDisabled();
+  await confirmation.fill("RESET MEDNET DATA");
+  await expect(reset).toBeEnabled();
+  await reset.click();
+
+  await expect(page.getByRole("status").filter({ hasText: "System data reset completed" })).toBeVisible();
+  expect(log.requests).toContainEqual({
+    method: "POST",
+    path: "/admin/system-reset",
+    body: { confirmation: "RESET MEDNET DATA" },
+    csrf: "test-token",
+  });
+});
+
 test.describe("administration access", () => {
   test("signed-out visitors see a sign-in prompt that returns to the page, and no admin data", async ({ page }) => {
     await stubAdminApi(page, { signedOut: true });
@@ -90,12 +159,17 @@ test.describe("administration access", () => {
     });
   }
 
-  test("an administrator cannot open super-administrator pages from the URL", async ({ page }) => {
+  test("an administrator cannot open super-administrator pages from the URL", async ({ page }, testInfo) => {
     await stubAdminApi(page, { role: "ADMIN" });
     for (const path of ["/admin/users", "/admin/verification", "/admin/security", "/admin/configuration"]) {
       await page.goto(path);
       await expect(page.getByText("This page is not part of the administrator workspace")).toBeVisible();
       await expect(page.locator("main").getByRole("button", { name: /^Open / })).toHaveCount(0);
+    }
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { name: "Destructive system reset" })).toHaveCount(0);
+    if (testInfo.project.name === "compact") {
+      await page.getByRole("button", { name: "Open workspace navigation" }).click();
     }
     await expect(page.getByRole("navigation", { name: "Administrator workspace" }).getByRole("link")).toHaveText([
       /Overview/,
@@ -182,6 +256,33 @@ test.describe("administration access", () => {
 });
 
 test.describe("super administrator actions", () => {
+  test("accounts without a saved name remain identifiable and can be edited without one", async ({ page }) => {
+    const log = await stubAdminApi(page, { missingDisplayName: true });
+    await page.goto("/admin/users");
+    await expect(page.getByText("Display name not provided").filter({ visible: true }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Open james@example.test" }).filter({ visible: true }).click();
+
+    const record = page.getByRole("region", { name: "Selected record" });
+    await expect(record).toContainText("Display name");
+    await expect(record).toContainText("Not provided");
+    await record.getByRole("button", { name: "Edit details" }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Edit james@example.test" });
+    await expect(dialog.getByLabel("Name")).toHaveValue("");
+    await expect(dialog.getByText("Optional. Leave blank if no display name is available.")).toBeVisible();
+    await dialog.getByLabel("Email").fill("james.updated@example.test");
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+
+    await expect(page.getByText("james.updated@example.test was updated.")).toBeVisible();
+    await expect(page.getByText("Display name not provided").filter({ visible: true }).first()).toBeVisible();
+    expect(log.requests).toContainEqual({
+      method: "PUT",
+      path: "/admin/accounts/acc-james",
+      body: { displayName: null, email: "james.updated@example.test", accountType: "PATIENT" },
+      csrf: "test-token",
+    });
+  });
+
   test("approving a provider asks first, sends one request with CSRF, and never says verified", async ({ page }) => {
     const log = await stubAdminApi(page);
     await page.goto("/admin/providers");
@@ -212,7 +313,7 @@ test.describe("super administrator actions", () => {
     await expect(record.getByRole("button", { name: "Reactivate account" })).toBeVisible();
 
     await record.getByRole("button", { name: "Edit details" }).click();
-    const edit = page.getByRole("dialog", { name: /Edit PT-JAMES/ });
+    const edit = page.getByRole("dialog", { name: "Edit James Brown" });
     await edit.getByLabel("Name").fill("James K. Brown");
     await edit.getByRole("button", { name: "Save changes" }).click();
     await expect(record).toContainText("James K. Brown");

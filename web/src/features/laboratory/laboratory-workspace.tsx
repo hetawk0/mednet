@@ -95,25 +95,28 @@ export function LaboratoryWorkspace({ children }: { children: ReactNode }) {
     );
   }
 
+  const accountItems = [
+    { id: "account", label: "Your account", onSelect: () => router.push("/laboratory/profile") },
+    { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
+  ];
+
   return (
     <WorkspaceShell
       workspaceId="laboratory"
       user={{ name: access.session.email, description: "Laboratory partner" }}
       eyebrow="Current workspace"
       title={pageTitle(pathname)}
+      mobileAccountItems={accountItems}
       actions={
         <Menu
           label={
             <>
               <UserRound aria-hidden size={18} strokeWidth={1.8} className="md:hidden" />
-              <span className="sr-only md:not-sr-only">Account</span>
+              <span className="not-sr-only">Account</span>
             </>
           }
           align="end"
-          items={[
-            { id: "account", label: "Your account", onSelect: () => router.push("/laboratory/profile") },
-            { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
-          ]}
+          items={accountItems}
         />
       }
     >

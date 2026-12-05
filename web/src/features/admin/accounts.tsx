@@ -106,8 +106,12 @@ export function AccountsPanel({
       primary: true,
       cell: (account) => (
         <span className="flex min-w-0 flex-col">
-          <span className="font-semibold">{account.displayName || "No name"}</span>
-          <span className="text-text-secondary [overflow-wrap:anywhere]">{account.email}</span>
+          <span className="font-semibold">{account.displayName || account.email}</span>
+          {account.displayName ? (
+            <span className="text-text-secondary [overflow-wrap:anywhere]">{account.email}</span>
+          ) : (
+            <span className="text-text-secondary">Display name not provided</span>
+          )}
           <code className="font-mono text-text-muted">{account.publicId}</code>
         </span>
       ),
@@ -466,6 +470,7 @@ function AccountRecord({
       >
         <DescriptionList
           items={[
+            { term: "Display name", detail: account.displayName || "Not provided" },
             { term: "Email", detail: account.email },
             { term: "Account type", detail: accountTypeLabel(account.accountType) },
             { term: "Status", detail: accountStatus(account.status).label },
@@ -505,9 +510,9 @@ function AccountRecord({
 type AccountForm = { displayName: string; email: string; accountType: string; password: string };
 type AccountErrors = Partial<Record<keyof AccountForm, string>>;
 
-function validateAccount(values: AccountForm, passwordRequired: boolean): AccountErrors {
+function validateAccount(values: AccountForm, passwordRequired: boolean, nameRequired = true): AccountErrors {
   const errors: AccountErrors = {};
-  if (!values.displayName.trim()) errors.displayName = "Enter the person's name.";
+  if (nameRequired && !values.displayName.trim()) errors.displayName = "Enter the person's name.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errors.email = "Enter a valid email address.";
   const bytes = new TextEncoder().encode(values.password).length;
   if (passwordRequired || values.password) {
@@ -650,14 +655,14 @@ function EditAccountDialog({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const next = validateAccount(values, false);
+    const next = validateAccount(values, false, false);
     setErrors(next);
     setFailure("");
     if (Object.keys(next).length) return focusFirstError(event.currentTarget);
     setBusy(true);
     try {
       const saved = await adminApi.updateAccount(account.id, {
-        displayName: values.displayName.trim(),
+        displayName: values.displayName.trim() || null,
         email: values.email.trim(),
         accountType: values.accountType,
         ...(values.password ? { password: values.password } : {}),
@@ -677,7 +682,7 @@ function EditAccountDialog({
       open={open}
       onClose={close}
       dismissible={!busy}
-      title={`Edit ${account.publicId}`}
+      title={`Edit ${account.displayName || account.email}`}
       description="Changes are recorded in the audit trail. Changing an account email requires the address to be verified again."
       footer={
         <>
@@ -691,7 +696,14 @@ function EditAccountDialog({
       }
     >
       <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-4">
-        <TextInput label="Name" required maxLength={ADMIN_LIMITS.displayName} value={values.displayName} error={errors.displayName} onChange={(event) => setValues({ ...values, displayName: event.target.value })} />
+        <TextInput
+          label="Name"
+          description="Optional. Leave blank if no display name is available."
+          maxLength={ADMIN_LIMITS.displayName}
+          value={values.displayName}
+          error={errors.displayName}
+          onChange={(event) => setValues({ ...values, displayName: event.target.value })}
+        />
         <TextInput label="Email" type="email" autoComplete="off" required maxLength={ADMIN_LIMITS.email} value={values.email} error={errors.email} onChange={(event) => setValues({ ...values, email: event.target.value })} />
         <SelectField
           label="Account type"

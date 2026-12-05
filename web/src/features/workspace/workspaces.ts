@@ -2,11 +2,16 @@ import {
   ArrowRight,
   CalendarClock,
   CalendarDays,
+  CircleHelp,
+  ClipboardList,
+  FileText,
+  FlaskConical,
   Heart,
   HeartPulse,
   House,
   MessageSquareText,
   ReceiptText,
+  Settings,
   ShieldCheck,
   Stethoscope,
   Users,
@@ -48,7 +53,7 @@ export type WorkspaceNavItem = {
   label: string;
   href: string;
   backend: BackendSupport;
-  /** Icon-style navigation only; numbered navigation renders its position. */
+  /** Used in compact navigation; numbered workspaces retain their position marker when expanded. */
   icon?: LucideIcon;
 };
 
@@ -91,9 +96,52 @@ function numbered(
     id,
     label,
     href: id === "overview" || id === "today" ? basePath : `${basePath}/${id}`,
+    icon: numberedNavIcons[id],
     backend,
   }));
 }
+
+const numberedNavIcons: Record<string, LucideIcon> = {
+  overview: House,
+  users: Users,
+  providers: Stethoscope,
+  verification: ShieldCheck,
+  security: ShieldCheck,
+  configuration: Settings,
+  tasks: ClipboardList,
+  appointments: CalendarDays,
+  onboarding: Users,
+  escalations: ShieldCheck,
+  reports: ReceiptText,
+  orders: ClipboardList,
+  specimens: FlaskConical,
+  results: FileText,
+  "test-catalogue": ClipboardList,
+  "pricing-payouts": WalletCards,
+  "audit-history": ShieldCheck,
+  visits: CalendarClock,
+  help: CircleHelp,
+  "pickup-requests": CalendarClock,
+  assignments: ClipboardList,
+  tracking: ArrowRight,
+  exceptions: ShieldCheck,
+  history: ReceiptText,
+  today: CalendarClock,
+  "assigned-pickups": CalendarClock,
+  "offline-queue": ClipboardList,
+  "handoff-history": ReceiptText,
+  tickets: MessageSquareText,
+  "user-lookup": Users,
+  templates: ReceiptText,
+  transactions: ReceiptText,
+  refunds: WalletCards,
+  reconciliation: ReceiptText,
+  payouts: WalletCards,
+  "exception-paths": ShieldCheck,
+  dependencies: ArrowRight,
+  "access-principles": ShieldCheck,
+  "audit-requirements": ShieldCheck,
+};
 
 export const WORKSPACES: Record<WorkspaceId, WorkspaceDefinition> = {
   patient: {

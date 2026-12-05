@@ -162,7 +162,7 @@ test("record sharing lists only the care team and grants consent", async ({ page
   await page.goto("/patient/records?tab=sharing");
   await expect(page.getByText(doctor.displayName)).toBeVisible();
   await expect(page.getByText(other.displayName)).toHaveCount(0);
-  await page.getByRole("button", { name: `Allow ${doctor.displayName} to see your records` }).click();
+  await page.getByRole("button", { name: `Allow access for ${doctor.displayName}` }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Allow access" }).click();
   await expect(page.getByText(`${doctor.displayName} can now see your records.`)).toBeVisible();
   expect(await call(patient, "get", "/api/v1/patients/me/record-consents")).toEqual([

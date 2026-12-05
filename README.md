@@ -23,6 +23,16 @@ mvn spring-boot:run
 
 Spring Boot imports the root `.env` file for local runs. The root `.gitignore` excludes `.env`; never commit it. Flyway applies versioned SQL migrations from `src/main/resources/db/migration` at API startup. The API bounds its Hikari pool to five connections and retries Flyway connection attempts to handle brief shared-database saturation during deployments. The API listens on `http://localhost:8080` by default. Check health at `http://localhost:8080/actuator/health`.
 
+### Superadmin test-data reset
+
+The superadmin dashboard includes a destructive reset preview and confirmation. It is disabled by default and only operates when the API runs with the `dev` or `test` profile, `MEDNET_ADMIN_DATA_RESET_ENABLED=true`, and a local `mednet`/`mednet_dev` database or a test database whose name ends in `_test`. Production profiles are always blocked. For a local test run, start the API with:
+
+```sh
+SPRING_PROFILES_ACTIVE=dev MEDNET_ADMIN_DATA_RESET_ENABLED=true mvn spring-boot:run
+```
+
+The reset preserves every `SUPER_ADMIN` account and the active administrator session, revokes other sessions, clears MedNet application data and non-superadmin accounts, clears previous audit events, and writes one reset audit event. It does not change the schema or environment configuration and does not delete identities at Google, Supabase, or other external providers. Review the dashboard's row counts before entering the exact confirmation phrase. Never enable this option against production or data you need to keep.
+
 The OpenAPI specification is available at `http://localhost:8080/api-docs` and Swagger UI at
 `http://localhost:8080/swagger-ui` after administrator sign-in. In production, use
 `https://mednet.lpad.ekddigital.com/api-docs` or
@@ -43,6 +53,39 @@ Open `http://localhost:3000` for the public site or `http://localhost:3000/admin
 Do not reuse the example local credentials in production. Configure production secrets in LPAD as described in [Admin Setup](docs/ADMIN_SETUP.md).
 
 Google sign-in is optional and appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are configured for the API. Register the callback URL listed in [Authentication Setup](docs/AUTHENTICATION_SETUP.md).
+
+## Seed local demo data
+
+After the API has applied its database migrations, load the local database settings and run the demo seed script from the repository root:
+
+```sh
+set -a
+. ./.env
+set +a
+./scripts/seed-demo-data.sh
+```
+
+By default, the script only connects to `localhost` and databases named `mednet` or `mednet_dev`. For a known non-production test database with one of those names, explicitly opt in for that run:
+
+```sh
+MEDNET_ALLOW_NONLOCAL_DEMO_SEED=YES ./scripts/seed-demo-data.sh
+```
+
+It creates repeatable fictional patients, approved and pending providers, lab and home-care staff, admin accounts, appointments and confirmation/reschedule states, availability, clinical records, messages, consultations, medication/vital samples, service requests, lab results, and notifications. It does not delete existing records. All seeded accounts use `000000000000`; the `.invalid` email addresses and all records are synthetic test data. Never use these accounts or the shared password in production.
+
+Example sign-ins (all use password `000000000000`):
+
+| Role / scenario | Email |
+| --- | --- |
+| Super admin | `superadmin@demo.mednet.invalid` |
+| Admin | `admin@demo.mednet.invalid` |
+| Patient | `amina.patient@demo.mednet.invalid` |
+| Approved provider | `grace.provider@demo.mednet.invalid` |
+| Provider applicant awaiting review | `pending.provider@demo.mednet.invalid` |
+| Laboratory staff | `lab.staff@demo.mednet.invalid` |
+| Home-care staff | `care.staff@demo.mednet.invalid` |
+
+The script also creates deliberately unverified and suspended accounts for access-control testing; those accounts are expected not to sign in successfully. Provider applications include approved, pending, rejected, and suspended states.
 
 ## Verify
 

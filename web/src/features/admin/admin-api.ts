@@ -98,6 +98,21 @@ export type AuditEvent = {
   createdAt: string;
 };
 
+export type SystemDataResetCount = { label: string; records: number };
+
+export type SystemDataResetPreview = {
+  available: boolean;
+  unavailableReason: string | null;
+  affectedData: SystemDataResetCount[];
+  preservedSuperAdminAccounts: number;
+};
+
+export type SystemDataResetResult = {
+  deletedData: SystemDataResetCount[];
+  preservedSuperAdminAccounts: number;
+  completedAt: string;
+};
+
 export type AggregatePoint = {
   month: string;
   category: string;
@@ -181,7 +196,7 @@ export const adminApi = {
   createAccount: (body: { displayName: string; email: string; accountType: string; password: string }) =>
     apiRequest<PlatformAccount>("/admin/accounts", { method: "POST", body }),
   /** SUPER_ADMIN only. Omit `password` to keep the current one. */
-  updateAccount: (accountId: string, body: { displayName: string; email: string; accountType: string; password?: string }) =>
+  updateAccount: (accountId: string, body: { displayName: string | null; email: string; accountType: string; password?: string }) =>
     apiRequest<PlatformAccount>(`/admin/accounts/${id(accountId)}`, { method: "PUT", body }),
   changeAccountStatus: (accountId: string, status: "ACTIVE" | "SUSPENDED") =>
     apiRequest<PlatformAccount>(`/admin/accounts/${id(accountId)}/status`, { method: "PATCH", body: { status } }),
@@ -228,6 +243,10 @@ export const adminApi = {
       signal,
     }),
   auditResourceTypes: (signal?: Signal) => apiRequest<string[]>("/admin/audit/resource-types", { signal }),
+  systemDataResetPreview: (signal?: Signal) =>
+    apiRequest<SystemDataResetPreview>("/admin/system-reset", { signal }),
+  resetSystemData: (confirmation: string) =>
+    apiRequest<SystemDataResetResult>("/admin/system-reset", { method: "POST", body: { confirmation } }),
 };
 
 /** 24 random bytes as URL-safe base64 (32 characters), within the 12–72 character password rule. */

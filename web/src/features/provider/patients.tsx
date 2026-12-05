@@ -59,7 +59,7 @@ export function ProviderPatients() {
                       </p>
                     </div>
                     <Badge tone="success">Care relationship</Badge>
-                    <ButtonLink href={`/provider/patients/${encodeURIComponent(patient.patientAccountId)}`} size="sm" variant="secondary" aria-label={`Open ${patient.name}`}>
+                    <ButtonLink href={`/provider/patients/${encodeURIComponent(patient.patientAccountId)}`} size="sm" variant="secondary" aria-label={`Open patient: ${patient.name}`}>
                       Open patient
                     </ButtonLink>
                   </li>

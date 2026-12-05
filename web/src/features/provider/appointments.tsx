@@ -319,12 +319,12 @@ function ProviderAppointmentRow({
             </ButtonLink>
           ) : null}
           {can.complete ? (
-            <Button size="sm" variant="secondary" aria-label={`Mark appointment with ${name} completed`} onClick={() => onAct("COMPLETE")}>
+            <Button size="sm" variant="secondary" aria-label={`Mark completed for appointment with ${name}`} onClick={() => onAct("COMPLETE")}>
               Mark completed
             </Button>
           ) : null}
           {can.propose ? (
-            <Button size="sm" variant="secondary" aria-label={`Propose a new time to ${name}`} onClick={() => onAct("PROPOSE")}>
+            <Button size="sm" variant="secondary" aria-label={`Propose new time to ${name}`} onClick={() => onAct("PROPOSE")}>
               Propose new time
             </Button>
           ) : null}

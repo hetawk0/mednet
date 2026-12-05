@@ -18,6 +18,7 @@ export type AdminStubOptions = {
   /** Paths answered with 403 (simulates the server refusing). */
   forbidden?: string[];
   empty?: boolean;
+  missingDisplayName?: boolean;
 };
 
 export type AdminStubLog = {
@@ -27,7 +28,7 @@ export type AdminStubLog = {
 
 const SELF = "admin@mednet.test";
 
-function account(id: string, publicId: string, displayName: string, email: string, accountType: string, extra: Record<string, unknown> = {}) {
+function account(id: string, publicId: string, displayName: string | null, email: string, accountType: string, extra: Record<string, unknown> = {}) {
   return { id, publicId, displayName, email, accountType, status: "ACTIVE", emailVerified: true, createdAt: iso(-200), updatedAt: iso(-100), ...extra };
 }
 
@@ -46,7 +47,7 @@ export async function stubAdminApi(page: Page, options: AdminStubOptions = {}): 
     ? [account("acc-self", "SA-SELF00000000", "Platform Admin", SELF, role)]
     : [
         account("acc-self", "SA-SELF00000000", "Platform Admin", SELF, role),
-        account("acc-james", "PT-JAMES0000000", "James Brown", "james@example.test", "PATIENT"),
+        account("acc-james", "PT-JAMES0000000", options.missingDisplayName ? null : "James Brown", "james@example.test", "PATIENT"),
         account("acc-lab", "LB-LAB000000000", "Grace Lab", "grace.lab@example.test", "LABORATORY"),
         account("acc-hc", "HC-HOME00000000", "Peter Care", "peter.care@example.test", "HOME_CARE"),
         account("acc-new", "PT-NEW000000000", "Unverified Person", "new@example.test", "PATIENT", { emailVerified: false }),
@@ -86,6 +87,7 @@ export async function stubAdminApi(page: Page, options: AdminStubOptions = {}): 
   const superOnly = (method: string, path: string) =>
     (method === "PUT" && /^\/admin\/accounts\/[^/]+$/.test(path)) ||
     (method === "DELETE" && /^\/admin\/accounts\/[^/]+$/.test(path)) ||
+    (path === "/admin/system-reset" && (method === "GET" || method === "POST")) ||
     /^\/admin\/accounts\/[^/]+\/(verification|role)$/.test(path);
 
   await page.route("**/api/v1/**", async (route, request: Request) => {
@@ -108,6 +110,30 @@ export async function stubAdminApi(page: Page, options: AdminStubOptions = {}): 
     if (path.startsWith("/admin") && role !== "SUPER_ADMIN" && role !== "ADMIN") return route.fulfill(problem(403, "You do not have permission to perform this action"));
     if (options.forbidden?.includes(path)) return route.fulfill(problem(403, "You do not have permission to perform this action"));
     if (role === "ADMIN" && superOnly(method, path)) return route.fulfill(problem(403, "You do not have permission to perform this action"));
+
+    if (path === "/admin/system-reset") {
+      if (method === "POST") {
+        return route.fulfill(
+          json({
+            deletedData: [{ label: "Patient profiles", records: 3 }],
+            preservedSuperAdminAccounts: 1,
+            completedAt: iso(0),
+          }),
+        );
+      }
+      return route.fulfill(
+        json({
+          available: true,
+          unavailableReason: null,
+          affectedData: [
+            { label: "Patient profiles", records: 3 },
+            { label: "Non-superadmin accounts", records: 4 },
+            { label: "Old audit entries", records: 2 },
+          ],
+          preservedSuperAdminAccounts: 1,
+        }),
+      );
+    }
 
     if (path === "/admin/overview") {
       const open = serviceRequests.filter((r) => r.status === "OPEN" || r.status === "IN_PROGRESS");

@@ -83,6 +83,7 @@ test.describe("account access pages", () => {
   test("every sign-in mode passes WCAG AA checks", async ({ page }) => {
     await stubAuthApi(page);
     await page.goto("/sign-in");
+    await expect(page.getByText(/keeps access roles and protected data on its backend/)).toHaveCount(0);
     // Spring Security's default authorization endpoint, proxied to the API by next.config and LPAD.
     await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveAttribute(
       "href",

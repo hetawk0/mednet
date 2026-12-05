@@ -213,7 +213,7 @@ public class AdminWorkflowService {
         requireNotConfiguredAdmin(entity);
         String normalizedEmail = normalizeEmail(email);
         String nextType = requireStatus(accountType, ACCOUNT_TYPES);
-        String nextName = requireDisplayName(displayName);
+        String nextName = displayName == null || displayName.isBlank() ? null : requireDisplayName(displayName);
         String nextPassword = password == null || password.isBlank() ? null : requirePassword(password);
         String previousEmail = entity.getEmail();
         boolean emailChanged = !entity.getEmail().equalsIgnoreCase(normalizedEmail);

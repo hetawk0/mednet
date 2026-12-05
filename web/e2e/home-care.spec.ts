@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { HOME_CARE_IDS, stubHomeCareApi } from "./support/home-care-stub";
+import { accountAction, openAccountActions, openWorkspaceNavigation } from "./support/workspace-ui";
 
 /**
  * Home-care workspace (Phase 5C) with the API stubbed in the browser: layout at 390/820/1440, WCAG
@@ -67,13 +68,13 @@ test.describe("home-care workspace", () => {
     await expectNoAxeViolations(page);
   });
 
-  test("overview counts come from the assigned requests and the sidebar names the workspace", async ({ page }) => {
+  test("overview counts come from assigned requests and workspace navigation is labelled", async ({ page }, testInfo) => {
     await stubHomeCareApi(page);
     await page.goto("/home-care");
     for (const label of ["Need a visit time", "Scheduled", "In progress", "Completed"]) {
       await expect(page.locator("main p").filter({ hasText: new RegExp(`^1\\s*${label}$`) }).first()).toBeVisible();
     }
-    await expect(page.getByRole("navigation", { name: "Home-care workspace" })).toBeVisible();
+    await expect(await openWorkspaceNavigation(page, "Home-care workspace", testInfo.project.name === "compact")).toBeVisible();
   });
 
   test("scheduling validates, confirms, sends one request with CSRF and shows the visit time", async ({ page }) => {
@@ -239,11 +240,11 @@ test.describe("home-care access", () => {
     await expect(page.getByText("Blood pressure check")).toHaveCount(0);
   });
 
-  test("sign-out returns to sign-in", async ({ page }) => {
+  test("sign-out returns to sign-in", async ({ page }, testInfo) => {
     const log = await stubHomeCareApi(page);
     await page.goto("/home-care");
-    await page.getByRole("button", { name: "Account" }).click();
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    const actions = await openAccountActions(page, "Home-care workspace", testInfo.project.name === "compact");
+    await accountAction(actions, "Sign out", testInfo.project.name === "compact").click();
     await expect(page).toHaveURL(/\/sign-in$/);
     expect(log.requests).toContainEqual(expect.objectContaining({ method: "POST", path: "/auth/logout" }));
   });

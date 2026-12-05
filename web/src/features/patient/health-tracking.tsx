@@ -133,7 +133,7 @@ export function MedicationPanel() {
                         variant="secondary"
                         size="sm"
                         loading={busyId === medication.id && !stopping}
-                        aria-label={`Record today’s dose of ${medication.medicationName}`}
+                        aria-label={`Record dose for ${medication.medicationName} today`}
                         onClick={() => void logDose(medication)}
                       >
                         Record dose

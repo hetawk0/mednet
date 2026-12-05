@@ -147,7 +147,7 @@ test("3–5. provider confirms, declines and proposes; patient responds; both si
 
   // Propose a new time (the provider's last open slot).
   await page.getByRole("tab", { name: "Upcoming" }).click();
-  await page.getByRole("button", { name: `Propose a new time to ${patientA.name}` }).click();
+  await page.getByRole("button", { name: `Propose new time to ${patientA.name}` }).click();
   const dialog = page.getByRole("dialog", { name: "Propose a new time" });
   await dialog.getByRole("radio", { name: /Text consultation/ }).last().check();
   await dialog.getByRole("button", { name: "Propose this time" }).click();

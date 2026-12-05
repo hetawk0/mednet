@@ -3166,6 +3166,23 @@ class MedNetApplicationTests {
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].id").value(accountId));
 
+        mockMvc.perform(put("/api/v1/admin/accounts/{id}", accountId)
+                .with(user(ADMIN_EMAIL).roles("SUPER_ADMIN"))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email":"updated-user@example.test","accountType":"PROVIDER"}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value(org.hamcrest.Matchers.nullValue()));
+
+        mockMvc.perform(get("/api/v1/admin/accounts")
+                .param("search", "updated-user@example.test")
+                .with(user(ADMIN_EMAIL).roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].displayName").value(org.hamcrest.Matchers.nullValue()));
+
         PlatformAccountEntity configuredAdmin = accounts.findFirstByEmailIgnoreCase(ADMIN_EMAIL).orElseThrow();
         mockMvc.perform(patch("/api/v1/admin/accounts/{id}/verification", configuredAdmin.getId())
                 .with(user(ADMIN_EMAIL).roles("SUPER_ADMIN"))

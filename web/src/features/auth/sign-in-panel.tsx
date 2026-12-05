@@ -324,11 +324,6 @@ export function SignInPanel() {
         </div>
       ) : null}
 
-      <div className="border-t border-border pt-5">
-        <p className="mt-3 text-caption text-text-muted">
-          MedNet secures your account and keeps access roles and protected data on its backend.
-        </p>
-      </div>
     </div>
   );
 }
