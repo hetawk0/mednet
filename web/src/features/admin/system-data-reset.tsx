@@ -80,7 +80,7 @@ export function SystemDataResetCard() {
 
             <TextInput
               label={`Type ${CONFIRMATION_PHRASE} to confirm`}
-              description="This cannot be undone. It requires a dev/test profile, explicit server-side opt-in, and a local mednet/mednet_dev or *_test database; production is blocked."
+              description="This cannot be undone. It is available in production and local environments to superadmins. Review the counts and verify a restorable backup before confirming a production reset."
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}
               autoComplete="off"

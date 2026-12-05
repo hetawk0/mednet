@@ -3,12 +3,9 @@ package com.mednet.admin.app;
 import java.sql.Statement;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -29,9 +26,6 @@ public class SystemDataResetService {
 
     public static final String CONFIRMATION_PHRASE = "RESET MEDNET DATA";
 
-    private static final Pattern POSTGRES_URL =
-            Pattern.compile("^jdbc:postgresql://(\\[[^]]+\\]|[^/:?#]+)(?::\\d+)?/([^?]+)(?:\\?.*)?$", Pattern.CASE_INSENSITIVE);
-    private static final List<String> LOCAL_DATABASE_NAMES = List.of("mednet", "mednet_dev");
     private static final List<ResetTable> DATA_TABLES = List.of(
             new ResetTable("Email notification queue", "notification_email_outbox"),
             new ResetTable("Consultation messages", "consultation_messages"),
@@ -63,33 +57,20 @@ public class SystemDataResetService {
 
     private final JdbcTemplate jdbc;
     private final AdminAuditEventRepository auditEvents;
-    private final org.springframework.core.env.Environment environment;
-    private final boolean resetEnabled;
     private final String configuredAdminEmail;
-    private final String datasourceUrl;
 
     public SystemDataResetService(
             JdbcTemplate jdbc,
             AdminAuditEventRepository auditEvents,
-            org.springframework.core.env.Environment environment,
-            @Value("${mednet.admin.data-reset-enabled:false}") boolean resetEnabled,
-            @Value("${mednet.admin.email:}") String configuredAdminEmail,
-            @Value("${spring.datasource.url:}") String datasourceUrl) {
+            @Value("${mednet.admin.email:}") String configuredAdminEmail) {
         this.jdbc = jdbc;
         this.auditEvents = auditEvents;
-        this.environment = environment;
-        this.resetEnabled = resetEnabled;
         this.configuredAdminEmail = normalizeEmail(configuredAdminEmail);
-        this.datasourceUrl = datasourceUrl;
     }
 
     @Transactional(readOnly = true)
     public ResetPreview preview(String actorEmail, String currentSessionId) {
         requireSuperAdmin(actorEmail);
-        String unavailableReason = unavailableReason();
-        if (unavailableReason != null) {
-            return new ResetPreview(false, unavailableReason, List.of(), 0);
-        }
         String sessionPrimaryId = findCurrentSessionPrimaryId(currentSessionId);
         if (sessionPrimaryId == null) {
             return new ResetPreview(
@@ -108,10 +89,6 @@ public class SystemDataResetService {
     @Transactional
     public ResetResult reset(String actorEmail, String currentSessionId, String confirmation) {
         requireSuperAdmin(actorEmail);
-        String unavailableReason = unavailableReason();
-        if (unavailableReason != null) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, unavailableReason);
-        }
         if (!CONFIRMATION_PHRASE.equals(confirmation)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Type the exact confirmation phrase to reset system data.");
@@ -149,47 +126,6 @@ public class SystemDataResetService {
                 auditId, normalizeEmail(actorEmail), "system.data_reset", "system", auditId));
 
         return new ResetResult(deletedData, preservedSuperAdmins, Instant.now());
-    }
-
-    static boolean hasAllowedProfile(String[] activeProfiles) {
-        boolean developmentOrTest = Arrays.stream(activeProfiles)
-                .map(profile -> profile.toLowerCase(Locale.ROOT))
-                .anyMatch(profile -> profile.equals("dev") || profile.equals("test"));
-        boolean production = Arrays.stream(activeProfiles)
-                .map(profile -> profile.toLowerCase(Locale.ROOT))
-                .anyMatch(profile -> profile.equals("prod") || profile.equals("production"));
-        return developmentOrTest && !production;
-    }
-
-    static boolean hasSafeDatabaseTarget(String jdbcUrl) {
-        if (jdbcUrl == null || jdbcUrl.isBlank()) {
-            return false;
-        }
-        String normalized = jdbcUrl.trim().toLowerCase(Locale.ROOT);
-        if (normalized.startsWith("jdbc:h2:mem:")) {
-            return true;
-        }
-        Matcher postgres = POSTGRES_URL.matcher(normalized);
-        if (!postgres.matches()) {
-            return false;
-        }
-        String host = postgres.group(1).replace("[", "").replace("]", "");
-        String database = postgres.group(2);
-        boolean localHost = host.equals("localhost") || host.equals("127.0.0.1") || host.equals("::1");
-        return database.endsWith("_test") || (localHost && LOCAL_DATABASE_NAMES.contains(database));
-    }
-
-    private String unavailableReason() {
-        if (!resetEnabled) {
-            return "System reset is disabled. Set MEDNET_ADMIN_DATA_RESET_ENABLED=true to opt in.";
-        }
-        if (!hasAllowedProfile(environment.getActiveProfiles())) {
-            return "System reset is available only with the dev or test profile; production is blocked.";
-        }
-        if (!hasSafeDatabaseTarget(datasourceUrl)) {
-            return "System reset requires a local mednet/mednet_dev database or a database whose name ends in _test.";
-        }
-        return null;
     }
 
     private void requireSuperAdmin(String actorEmail) {

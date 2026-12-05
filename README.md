@@ -23,15 +23,11 @@ mvn spring-boot:run
 
 Spring Boot imports the root `.env` file for local runs. The root `.gitignore` excludes `.env`; never commit it. Flyway applies versioned SQL migrations from `src/main/resources/db/migration` at API startup. The API bounds its Hikari pool to five connections and retries Flyway connection attempts to handle brief shared-database saturation during deployments. The API listens on `http://localhost:8080` by default. Check health at `http://localhost:8080/actuator/health`.
 
-### Superadmin test-data reset
+### Superadmin system reset
 
-The superadmin dashboard includes a destructive reset preview and confirmation. It is disabled by default and only operates when the API runs with the `dev` or `test` profile, `MEDNET_ADMIN_DATA_RESET_ENABLED=true`, and a local `mednet`/`mednet_dev` database or a test database whose name ends in `_test`. Production profiles are always blocked. For a local test run, start the API with:
+The superadmin dashboard provides a destructive reset preview and confirmation in local, test, and production environments. An active `SUPER_ADMIN` account can use it without a profile, database-target, or environment-variable opt-in. The reset preserves every `SUPER_ADMIN` account and the active administrator session, revokes other sessions, clears MedNet application data and non-superadmin accounts, clears previous audit events, and writes one reset audit event. It does not change the schema or environment configuration and does not delete identities at Google, Supabase, or other external providers.
 
-```sh
-SPRING_PROFILES_ACTIVE=dev MEDNET_ADMIN_DATA_RESET_ENABLED=true mvn spring-boot:run
-```
-
-The reset preserves every `SUPER_ADMIN` account and the active administrator session, revokes other sessions, clears MedNet application data and non-superadmin accounts, clears previous audit events, and writes one reset audit event. It does not change the schema or environment configuration and does not delete identities at Google, Supabase, or other external providers. Review the dashboard's row counts before entering the exact confirmation phrase. Never enable this option against production or data you need to keep.
+The reset is irreversible. Review the affected-record counts and verify a restorable backup before using it in production, then enter the exact confirmation phrase.
 
 The OpenAPI specification is available at `http://localhost:8080/api-docs` and Swagger UI at
 `http://localhost:8080/swagger-ui` after administrator sign-in. In production, use

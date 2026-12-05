@@ -33,14 +33,13 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.MOCK,
         properties = {
-            "spring.profiles.active=test",
+            "spring.profiles.active=prod",
             "spring.datasource.url=jdbc:h2:mem:mednet-reset;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
             "spring.datasource.username=sa",
             "spring.datasource.password=",
             "server.servlet.session.cookie.secure=false",
             "mednet.admin.email=reset-admin@mednet.test",
             "mednet.admin.password=Reset-Test-Admin-Password-2026",
-            "mednet.admin.data-reset-enabled=true",
             "mednet.notifications.email.initial-delay=PT1H",
             "mednet.notifications.email.dispatch-interval=PT1H"
         })
