@@ -97,8 +97,8 @@
 	--breakpoint-md: 48rem; /* 768px — Medium, 8 columns */
 	--breakpoint-lg: 75rem; /* 1200px — Wide, 12 columns */
 	--breakpoint-xl: 90rem; /* 1440px — Extra wide */
-	--container-content: 1480px; /* stated extra-wide maximum */
-	--container-page: 77.75rem; /* 1244px incl. 32px gutters → 1180px content, as measured at 1440px */
+	--container-content: 1480px; /* stated extra-wide content maximum */
+	--container-page: 96.5rem; /* 1544px page width leaves 1480px inside 32px desktop gutters */
 	--width-sidebar: 15.75rem;
 	--width-sidebar-rail: 4.5rem;
 }

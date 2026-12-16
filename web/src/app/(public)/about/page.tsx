@@ -71,12 +71,8 @@ export default function AboutPage() {
           </>
         }
       >
-        MedNet is a digital healthcare platform committed to transforming healthcare access in Liberia through technology and
-        innovation. We connect people with healthcare professionals and services, making healthcare more accessible, convenient
-        and patient-centered. Through appointment booking, textual consultations, laboratory services, home healthcare requests,
-        and other digital healthcare solutions, we aim to bridge the gap between people and the care they need. Guided by our
-        commitment to accessibility, integrity, innovation and compassion, we are building a more connected healthcare
-        experience for Liberia.
+        MedNet connects people in Liberia with approved healthcare providers. Patients can search by name or specialty, request
+        appointments, use text consultations, and keep track of their care in one place.
       </PageIntro>
 
       <section aria-labelledby="patients-title" className="bg-surface-warm">

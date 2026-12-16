@@ -241,7 +241,7 @@ export function ProviderWorkspace({ children }: { children: ReactNode }) {
           />
         }
       >
-        <div className="mx-auto flex max-w-[80rem] flex-col gap-6">
+        <div className="mx-auto flex max-w-content flex-col gap-6">
           {signOutFailed ? (
             <Alert tone="critical" live="assertive" title="Sign-out failed">
               Close this browser session and try again.

@@ -22,7 +22,7 @@ export function PreviewWorkspace({ workspaceId, children }: { workspaceId: Works
       actions={<FictionalDataBadge />}
       banner={<PreviewBanner />}
     >
-      <div className="mx-auto flex max-w-[80rem] flex-col gap-6">{children}</div>
+      <div className="mx-auto flex max-w-content flex-col gap-6">{children}</div>
     </WorkspaceShell>
   );
 }

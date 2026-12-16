@@ -143,6 +143,7 @@ roles; permissions, data exposure and actions are not.
 | Breakpoints | Stated 768 / 1200 / 1440px (`md` / `lg` / `xl`). Below 768px is the compact default. |
 | Radii | Stated 8px (`rounded-sm`) and 12px (`rounded-md`); `rounded-full` for status pills and avatars only. |
 | Brand green | Keep the reference values (`#147453` primary etc.) until the owner approves a change. |
+| Shared page width | Use the stated 1480px extra-wide content maximum with 32px desktop gutters; keep reading and form measures constrained. |
 | Icons | Lucide React, 1.8px stroke (§5). |
 | Hero photo | Keep provisionally, self-hosted; licensing to confirm (§5). |
 | Reference defects | Fix, don't reproduce (see `PAGE_INVENTORY.md` §4 and §10 below). |
@@ -163,7 +164,7 @@ values exist as utilities.
 | Radius | `--radius-sm` 8px, `--radius-md` 12px, `--radius-full` | `rounded-sm`, `rounded-md` |
 | Shadow | `--shadow-card`, `--shadow-overlay` | `shadow-card`, `shadow-overlay` |
 | Breakpoints | `--breakpoint-md` 48rem, `--breakpoint-lg` 75rem, `--breakpoint-xl` 90rem | `md:`, `lg:`, `xl:` |
-| Layout | `--container-page` 77.75rem (1180px content + 32px gutters; was 77.5rem until 2026-10-17), `--container-content` 1480px, `--width-sidebar` 15.75rem, `--width-sidebar-rail` 4.5rem | `max-w-page` |
+| Layout | `--container-page` 96.5rem (1480px content + 64px desktop gutters), `--container-content` 1480px, `--width-sidebar` 15.75rem, `--width-sidebar-rail` 4.5rem | `max-w-page` |
 
 Global behaviour:
 
@@ -182,6 +183,7 @@ Shared layouts (`web/src/components/layout`):
 | `PublicHeader` | Navigation/Public header | **Interpretation:** a menu toggle below 1200px (where the reference hides the four links with no replacement), so navigation and, on phones, Sign in stay reachable. All four reference links are rendered (2026-10-17); "For providers" and "Help" go to placeholder pages (§14.4). Below 1200px the reference left-aligns Sign in/Book beside the wordmark; they stay right-aligned. "Book an appointment" goes to `/find-care`. |
 | `PublicFooter` | Public footer | All reference columns and links are rendered (2026-10-17); links without approved content go to placeholder pages (§14.4). The "Prototype content is fictional" note is dropped on the live site. Bottom padding is 56px, not 95px: the reference's extra space only clears the prototype's floating screen switcher. |
 | `WorkspaceShell` | Navigation/Dashboard sidebar + top bar | **Fixes:** the sidebar is sticky and fills the viewport height. **Responsive adjustment:** a 72px icon rail below 1200px (the reference keeps the full 244px sidebar at 820px, squeezing content). The wordmark is white on the sidebar; the reference's dark-green-on-dark-green patient wordmark fails contrast. The prototype's "Switch workspace" select is not built, because the backend gives each account one role. |
+| Workspace content wrappers | Role workspaces and previews | Use `max-w-content` (1480px maximum) consistently; forms, prose and detail views keep their own narrower measures. |
 | `Wordmark` | MedNet logotype | Official artwork since 2026-11-17 (§ Brand assets): full-colour logo on light surfaces, reversed logo in the expanded sidebar, the official favicon mark on a 40px white tile in the collapsed rail (its dark teal stroke is 1.3:1 on the sidebar green). The link keeps the name "MedNet home"; the image is decorative (`alt=""`). Heights: public header 28px on phones / 40px from 768px; footer and sidebar 40px; auth pages 32/40px; session screens 32px. Replaced the earlier text wordmark (green-900, −0.04em). |
 | `FictionalDataBadge` | "Fictional data" chip | Required on every presentation-only screen. |
 
@@ -397,7 +399,7 @@ within 0–3px at all four widths.
 
 | Area | Reference | Was | Now |
 |---|---|---|---|
-| Content width | 1180px at 1440 (`--container-page` 1244px incl. 32px gutters) | 1176px | 1180px (token updated; applies app-wide) |
+| Content width | 1180px at 1440 (`--container-page` 1244px incl. 32px gutters) | 1176px | 1480px maximum content width with 32px desktop gutters (`--container-page` 1544px); fluid below that |
 | Header | 81px + 1px `line-soft` rule, 95% white; links 15/22.5 semibold, 8px vertical padding, 28px apart, 42px after the wordmark; links from 1200px; Sign in a 44px text button 10px before Book; 69px on phones with a 13px Book button | 72px, 14px links 24px apart, links from 768px (they overflow there with four links) | as the reference |
 | Hero | from 1200px a 650px band, text column (70px padding) and photo centred vertically; 78/100px top padding on phones/tablets; photo 310×390 on phones, 435×500 above, flush with the band's bottom edge on tablets; eyebrow 12/18 with 0.11em tracking and a 23px rule; card on the photo's bottom edge, 43px icon tile, 12/15/12px lines | top-weighted padding (704px tall), 11px eyebrow, 44/56px headline | as the reference |
 | Section eyebrows | 12px, 0.11em, in a 24px line box | 11px, 0.08em | `Eyebrow size="section"` (workspace eyebrows unchanged) |

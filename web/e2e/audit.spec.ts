@@ -175,6 +175,16 @@ for (const area of AREAS) {
   });
 }
 
+test("wide workspace content uses the 1480px maximum", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/preview/collection");
+  await settle(page);
+
+  const content = page.locator("#workspace-content > div").first();
+  await expect(content).toBeVisible();
+  await expect.poll(() => content.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(1480);
+});
+
 /**
  * Empty and failed-load states per workspace. Wrong-role redirects and expired sessions are covered in
  * each workspace spec; an unreachable API was only covered for the patient workspace before Phase 5E.
