@@ -76,11 +76,6 @@ export function AuthShell({
         </Card>
       </main>
 
-      <footer className="border-t border-border bg-surface">
-        <p className="mx-auto max-w-page px-4 py-5 text-caption text-text-muted md:px-6 lg:px-8">
-          MedNet does not replace emergency services.
-        </p>
-      </footer>
     </div>
   );
 }

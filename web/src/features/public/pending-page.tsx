@@ -12,16 +12,17 @@ export function PendingPage({ eyebrow, title }: { eyebrow: string; title: string
       <PageIntro
         eyebrow={eyebrow}
         title={title}
+        centered
         actions={
           <>
-            <ButtonLink href="/find-care">Find a doctor</ButtonLink>
-            <ButtonLink href="/about" variant="secondary">
-              How MedNet works
+            <ButtonLink href="/contact">Contact MedNet</ButtonLink>
+            <ButtonLink href="/find-care" variant="secondary">
+              Find a doctor
             </ButtonLink>
           </>
         }
       >
-        <p>This page is being prepared. Its content has not been approved for publication yet.</p>
+        <p>This page is being prepared and is not yet approved.</p>
       </PageIntro>
     </main>
   );

@@ -64,7 +64,7 @@ test.describe("account access pages", () => {
       await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
       await expect(page.getByText(ready, { exact: true }).first()).toBeVisible();
       await expect(page.getByRole("banner")).toBeVisible();
-      await expect(page.getByRole("contentinfo")).toContainText("MedNet does not replace emergency services.");
+      await expect(page.getByRole("contentinfo")).toHaveCount(0);
       await expectNoHorizontalScroll(page);
       await expectComfortableTargets(page);
       await expectNoAxeViolations(page);

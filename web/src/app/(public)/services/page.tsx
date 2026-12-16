@@ -69,7 +69,7 @@ const services: Array<{ id: string; icon: LucideIcon; title: string; text: strin
 ];
 
 const notAvailable = [
-  "Emergency care. MedNet does not replace emergency services.",
+  "Emergency care is not available through MedNet.",
   "Online payments, fees or insurance.",
   "Video or voice consultations.",
   "Electronic prescribing.",

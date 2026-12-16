@@ -180,8 +180,8 @@ Shared layouts (`web/src/components/layout`):
 
 | Component | Reference | Interpretation or deviation |
 |---|---|---|
-| `PublicHeader` | Navigation/Public header | **Interpretation:** a menu toggle below 1200px (where the reference hides the four links with no replacement), so navigation and, on phones, Sign in stay reachable. All four reference links are rendered (2026-10-17); "For providers" and "Help" go to placeholder pages (§14.4). Below 1200px the reference left-aligns Sign in/Book beside the wordmark; they stay right-aligned. "Book an appointment" goes to `/find-care`. |
-| `PublicFooter` | Public footer | All reference columns and links are rendered (2026-10-17); links without approved content go to placeholder pages (§14.4). The "Prototype content is fictional" note is dropped on the live site. Bottom padding is 56px, not 95px: the reference's extra space only clears the prototype's floating screen switcher. |
+| `PublicHeader` | Navigation/Public header | **Interpretation:** a menu toggle below 1200px (where the reference hides the four links with no replacement), so navigation and, on phones, Sign in stay reachable. All four reference links are rendered (2026-10-17); Help links to its pending page (§14.4), while For providers has its own requirements and application page. Below 1200px the reference left-aligns Sign in/Book beside the wordmark; they stay right-aligned. "Book an appointment" goes to `/find-care`. |
+| `PublicFooter` | Public footer | All reference columns and links are rendered, with a separate contact band for the official phone, email and location shown on `/contact`. Only links without approved page content go to pending pages (§14.4). The "Prototype content is fictional" note is dropped on the live site. |
 | `WorkspaceShell` | Navigation/Dashboard sidebar + top bar | **Fixes:** the sidebar is sticky and fills the viewport height. **Responsive adjustment:** a 72px icon rail below 1200px (the reference keeps the full 244px sidebar at 820px, squeezing content). The wordmark is white on the sidebar; the reference's dark-green-on-dark-green patient wordmark fails contrast. The prototype's "Switch workspace" select is not built, because the backend gives each account one role. |
 | Workspace content wrappers | Role workspaces and previews | Use `max-w-content` (1480px maximum) consistently; forms, prose and detail views keep their own narrower measures. |
 | `Wordmark` | MedNet logotype | Official artwork since 2026-11-17 (§ Brand assets): full-colour logo on light surfaces, reversed logo in the expanded sidebar, the official favicon mark on a 40px white tile in the collapsed rail (its dark teal stroke is 1.3:1 on the sidebar green). The link keeps the name "MedNet home"; the image is decorative (`alt=""`). Heights: public header 28px on phones / 40px from 768px; footer and sidebar 40px; auth pages 32/40px; session screens 32px. Replaced the earlier text wordmark (green-900, −0.04em). |
@@ -388,7 +388,7 @@ unchanged because it is the stated scale for other display uses.
 | "Representative providers" with fictional profiles, fees, "Profile verified", "View profile" | "Approved providers", real profiles, real next open time, no fee, "See open times" | no fees/payments; no profile page or endpoint |
 | Band: verified profiles · suitable location · transparent fixed fees · provider payout tracking | approved profiles · in person or by text · records shared with consent · laboratory and home care | payments out of scope; replacements are implemented capabilities |
 | Steps: "Book securely… authorize payment"; "Join online… prescriptions" | "Request a time… the doctor confirms"; "Attend in person or join the text consultation… released results" | no payments or prescribing |
-| Header "For providers", "Help"; footer Contact, Help center, Privacy, Accessibility, Terms | linked to placeholder pages stating the content is pending approval (user decision 2026-10-17) | no approved content; nothing is invented (§14.4) |
+| Header Help; footer Help center, Privacy, Accessibility, Terms | linked to pages stating content is pending approval (user decision 2026-10-17); each offers a route to Contact | no approved policy or help content; nothing is invented (§14.4) |
 | Footer "Prototype content is fictional" | removed | live data |
 
 ### 14.4 Fidelity correction (2026-10-17)
@@ -406,11 +406,16 @@ within 0–3px at all four widths.
 | Category cards | 22px padding, gaps 14/6px, 14/19.6 description, muted 18px chevron 29px below | 23px padding, 20/4px gaps, ink chevron | as the reference (icon tile keeps the approved 8px radius; the reference uses 10px) |
 | Dark band | 4 equal columns 32px apart, 42px tiles on white/8% with `#8BD9BA` icons, 13/19.5 text in `#BDD0C8` | 44px gaps, 44px tiles, 14px `green-100` text | as the reference (new tokens `green-300`, `ink-inverse-soft`) |
 | Steps | 88px padding at every width, 24px under a `#D6D2C8` rule, 28px number-to-title, 16/25.6 text max 320px | 64px below 1200px, 32px, 36px | as the reference (token `line-warm`) |
-| Footer | 55px top padding; 1.5fr + 3×1fr with 55px gaps (1.4fr + 2×1fr with Support under the brand on tablets; brand row then 2 columns 30px apart on phones); bold 13px headings 15px above links 9px apart; divider inside the content width; 12px bottom row, stacked on phones | 48px, 1.4fr grid, 40px gaps, semibold headings, divider across the gutters | as the reference |
+| Footer | Reference columns and spacing | Brand and navigation groups first; separate light-green contact band below them; 16px links with 44px rows; two navigation columns on phones; compact copyright row | adjusted to make published contact details prominent without repeating them on Contact |
 
-Placeholder pages (`/for-providers`, `/help`, `/contact`, `/privacy`, `/accessibility`, `/terms`) use
-`PageIntro` and say only that the content is being prepared and not yet approved, with links to Find
-care and How it works. They are `noindex`. They must be replaced, not extended, once content is approved.
+`/contact` uses a centered `PageIntro` with direct Call and Email actions; full contact details appear
+in the shared footer rather than being repeated on the page.
+Placeholder pages (`/help`, `/privacy`, `/accessibility`, `/terms`) center their short pending message
+and link to Contact and Find a doctor; the shared footer provides the official contact details.
+Contact details come from `public-contact.ts`. These pages are `noindex`; replace the pending copy,
+not extend it, once content is approved.
+The general public and account footers omit emergency-service warnings; keep safety guidance in
+context-sensitive care and messaging flows only.
 
 Not changed, by earlier decision: the single search field, content in §14.2, the mobile menu toggle, and
 44px minimum targets on "View all services" (the reference's link is 38px tall).

@@ -175,8 +175,9 @@ schemas, status codes, and parameters. The current guarded MVP includes:
   reason is recorded or shown. A future enhancement would add an applicant-visible explanation kept
   separate from confidential internal administrative notes; internal notes must never reach the
   applicant or notifications. Not built; needs a migration and separate approval.
-- Support contact details: none are shown in onboarding or elsewhere until official MedNet contact
-  information is provided; `/contact` remains a placeholder. Do not add invented addresses or numbers.
+- Official public contact details are shown on `/contact` and in the shared public footer. Reuse
+  `web/src/components/layout/public-contact.ts`; do not invent additional addresses, numbers or
+  service hours.
 - In-app appointment reminders for both participants, generated within 24 hours and again within 1 hour of a confirmed appointment. These reminders are idempotent. Email delivery is enabled through account preferences and sends privacy-safe generic notices (appointment status/time only); SMS and push delivery remain out of scope.
 - Participant-only text conversations associated with confirmed appointments. Providers can record one text consultation outcome with `PUT /api/v1/consultations/{id}/outcome` after ending the session; the backend appends an `ENCOUNTER_SUMMARY` only when the existing patient consent and care-relationship checks pass. The end-session endpoint remains backward compatible.
 - Patient home-care and laboratory requests, assigned partner work queues, and laboratory result review/release.

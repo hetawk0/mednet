@@ -29,4 +29,14 @@ describe("PageIntro", () => {
 
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
+
+  it("can center a page introduction without adding content", () => {
+    render(
+      <PageIntro eyebrow="Help" title="Help center" centered>
+        This page is being prepared and is not yet approved.
+      </PageIntro>,
+    );
+
+    expect(screen.getByRole("heading", { level: 1 }).parentElement).toHaveClass("text-center");
+  });
 });

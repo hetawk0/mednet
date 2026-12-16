@@ -65,7 +65,24 @@ async function stubPublic(page: Page) {
 }
 
 const AREAS: Area[] = [
-  { name: "public", stub: stubPublic, paths: ["/", "/find-care", "/find-care?provider=p1", "/about", "/services", "/for-providers", "/privacy", "/no-such-page"] },
+  {
+    name: "public",
+    stub: stubPublic,
+    paths: [
+      "/",
+      "/find-care",
+      "/find-care?provider=p1",
+      "/about",
+      "/services",
+      "/for-providers",
+      "/contact",
+      "/help",
+      "/privacy",
+      "/accessibility",
+      "/terms",
+      "/no-such-page",
+    ],
+  },
   { name: "account access", stub: stubPublic, paths: ["/sign-in", "/sign-up/provider", "/reset", "/verify", "/account"] },
   {
     name: "patient",

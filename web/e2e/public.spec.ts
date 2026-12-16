@@ -110,12 +110,14 @@ test.describe("public pages", () => {
     }
   });
 
-  test("placeholder pages say their content is pending and invent nothing", async ({ page: p }) => {
+  test("placeholder pages say their content is pending and offer a contact route", async ({ page: p }) => {
     await stubApi(p);
     for (const path of ["/help", "/privacy", "/accessibility", "/terms"]) {
       await p.goto(path);
       await expect(p.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(p.getByText("Its content has not been approved for publication yet.")).toBeVisible();
+      await expect(p.getByText("This page is being prepared and is not yet approved.")).toBeVisible();
+      await expect(p.getByRole("main").getByRole("link", { name: "Contact MedNet" })).toHaveAttribute("href", "/contact");
+      await expect(p.getByRole("main").getByRole("link", { name: "mednet913@gmail.com" })).toHaveCount(0);
       await expectNoHorizontalScroll(p);
       await expectNoAxeViolations(p);
     }
@@ -124,12 +126,20 @@ test.describe("public pages", () => {
   test("publishes the supplied About, contact and provider requirements", async ({ page: p }) => {
     await stubApi(p);
     await p.goto("/about");
-    await expect(p.getByText(/MedNet is a digital healthcare platform committed to transforming healthcare access in Liberia/)).toBeVisible();
+    await expect(p.getByText(/MedNet connects people in Liberia with approved healthcare providers/)).toBeVisible();
 
     await p.goto("/contact");
-    await expect(p.getByRole("link", { name: "+231 775 773 955" })).toHaveAttribute("href", "tel:+231775773955");
-    await expect(p.getByRole("link", { name: "mednet913@gmail.com" })).toHaveAttribute("href", "mailto:mednet913@gmail.com");
-    await expect(p.getByText("Johnsonville, Montserrado County, Liberia")).toBeVisible();
+    const main = p.getByRole("main");
+    await expect(main.getByRole("link", { name: "Call MedNet" })).toHaveAttribute("href", "tel:+231775773955");
+    await expect(main.getByRole("link", { name: "Email MedNet" })).toHaveAttribute("href", "mailto:mednet913@gmail.com");
+    await expect(main.getByRole("link", { name: "+231 775 773 955" })).toHaveCount(0);
+    await expect(main.getByRole("link", { name: "mednet913@gmail.com" })).toHaveCount(0);
+    await expect(main.getByText("Johnsonville, Montserrado County, Liberia")).toHaveCount(0);
+    const footer = p.getByRole("contentinfo");
+    await expect(footer.getByRole("link", { name: "+231 775 773 955" })).toHaveAttribute("href", "tel:+231775773955");
+    await expect(footer.getByRole("link", { name: "mednet913@gmail.com" })).toHaveAttribute("href", "mailto:mednet913@gmail.com");
+    await expect(footer.getByText("Johnsonville, Montserrado County, Liberia")).toBeVisible();
+    await expect(footer).not.toContainText("MedNet does not replace emergency services.");
 
     await p.goto("/for-providers");
     const requirements = p.getByRole("region", { name: "Professional requirements" });

@@ -1,7 +1,7 @@
 /**
  * Public navigation from the reference header and footer. Every entry has a route: pages whose
- * content is not approved yet (For providers, Help, Contact, Privacy, Accessibility, Terms) are
- * placeholder pages that say so (features/public/pending-page.tsx), so no link leads nowhere.
+ * content is not approved yet (Help, Privacy, Accessibility, Terms) are placeholder pages that say
+ * so (features/public/pending-page.tsx), so no link leads nowhere.
  */
 export type PublicLink = { label: string; href: string };
 
