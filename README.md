@@ -21,7 +21,7 @@ cp .env.example .env
 mvn spring-boot:run
 ```
 
-Spring Boot imports the root `.env` file for local runs. The root `.gitignore` excludes `.env`; never commit it. Flyway applies versioned SQL migrations from `src/main/resources/db/migration` at API startup. The API bounds its Hikari pool to five connections and retries Flyway connection attempts to handle brief shared-database saturation during deployments. The API listens on `http://localhost:8080` by default. Check health at `http://localhost:8080/actuator/health`.
+Spring Boot imports the root `.env` file for local runs. The root `.gitignore` excludes `.env`; never commit it. Flyway applies versioned SQL migrations from `src/main/resources/db/migration` at API startup. The API bounds its Hikari pool to two connections and retries Flyway connection attempts to handle brief shared-database saturation during deployments. The API listens on `http://localhost:8080` by default. Check health at `http://localhost:8080/actuator/health`.
 
 ### Superadmin system reset
 
@@ -31,9 +31,8 @@ The reset is irreversible. Review the affected-record counts and verify a restor
 
 The OpenAPI specification is available at `http://localhost:8080/api-docs` and Swagger UI at
 `http://localhost:8080/swagger-ui` after administrator sign-in. In production, use
-`https://mednet.lpad.ekddigital.com/api-docs` or
-`https://mednet.lpad.ekddigital.com/swagger-ui`; these documentation routes are forwarded to
-the API service and require an `ADMIN` or `SUPER_ADMIN` session. See the
+`https://mednetlib.com/api-docs` or `https://mednetlib.com/swagger-ui`; these documentation routes
+are routed to the API service and require an `ADMIN` or `SUPER_ADMIN` session. See the
 [Frontend API Handoff](docs/FRONTEND_API_HANDOFF.md) for setup and integration guidance.
 
 In a second terminal at the repository root, install and start the web client:
@@ -44,9 +43,11 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000` for the public site or `http://localhost:3000/admin` for the administrator area. In development, the Next.js server proxies `/api/v1/*` to `http://localhost:8080`; set `MEDNET_API_URL` only if the API uses another local origin. In production, LPAD/nginx routes `/api/*` to the API service and `/` to the web service.
+Open `http://localhost:3000` for the public site or `http://localhost:3000/admin` for the administrator area. In development, the Next.js server proxies `/api/v1/*` to `http://localhost:8080`; set `MEDNET_API_URL` only if the API uses another local origin. In production, Vercel routes `/api/v1/*` and the Spring OAuth/API documentation paths to the Java container service, and all other paths to Next.js. Both services use the existing `mednetlib.com` domain.
 
-Do not reuse the example local credentials in production. Configure production secrets in LPAD as described in [Admin Setup](docs/ADMIN_SETUP.md).
+Set production secrets in the Vercel project's protected environment settings as described in [Admin Setup](docs/ADMIN_SETUP.md). Do not put credentials in Git, the Docker image, or public frontend variables.
+
+The Java service is a Vercel container that scales down when idle. Its `@Scheduled` reminder and email-outbox jobs are not guaranteed to run while the service is inactive; no Cron Job is configured. Do not treat these time-sensitive jobs as reliable until an always-on worker strategy is available.
 
 Google sign-in is optional and appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are configured for the API. Register the callback URL listed in [Authentication Setup](docs/AUTHENTICATION_SETUP.md).
 

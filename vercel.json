@@ -1,0 +1,75 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": {
+      "root": "web",
+      "framework": "nextjs"
+    },
+    "api": {
+      "root": ".",
+      "entrypoint": "Dockerfile"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/v1",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/api/v1/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/oauth2/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/login/oauth2/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/actuator/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/api-docs",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/api-docs/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/swagger-ui",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/swagger-ui/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
+  ]
+}

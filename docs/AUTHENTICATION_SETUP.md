@@ -32,7 +32,7 @@ belong in the API service's protected deployment environment.
 
 Create a Google OAuth web client and register these authorized redirect URIs:
 
-- Production: `https://mednet.lpad.ekddigital.com/login/oauth2/code/google`
+- Production: `https://mednetlib.com/login/oauth2/code/google`
 - Local development: `http://localhost:3000/login/oauth2/code/google`
 
 Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the API environment. The Google button is

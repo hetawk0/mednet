@@ -6,7 +6,7 @@ The operator-provisioned `MEDNET_ADMIN_EMAIL` account is the initial `SUPER_ADMI
 
 For local development, copy the root `.env.example` to `.env` and set local-only values there. Spring Boot imports that file automatically; `.env` is ignored by Git.
 
-For production, set these values in the MedNet environment in LPAD:
+For production, set these values in the MedNet Vercel project's protected environment settings:
 
 | Variable | Purpose |
 | --- | --- |
@@ -24,9 +24,9 @@ For production, set these values in the MedNet environment in LPAD:
 | `MEDNET_EMAIL_NOTIFICATIONS_ENABLED` | Enable email delivery for in-app notification events; defaults to `true` |
 | `MEDNET_EMAIL_DISPATCH_INTERVAL` | Interval for persisted notification-email outbox dispatch; ISO-8601 duration, defaults to `PT15S` |
 | `MEDNET_EMAIL_DISPATCH_INITIAL_DELAY` | Delay before the first notification-email dispatch; defaults to `PT10S` |
-| `MEDNET_WEB_BASE_URL` | MedNet web origin linked from account notification emails; defaults to `http://localhost:3000` |
+| `MEDNET_WEB_BASE_URL` | MedNet web origin linked from account notification emails; falls back to `MEDNET_PUBLIC_URL`, then `NEXTAUTH_URL` |
 
-Do not put production credentials in Git, `.lpad/manifest.json`, or public frontend variables. Use a long, unique password and rotate it by changing the LPAD secret and restarting the API service. The committed `.env.example` contains placeholders only, never usable credentials.
+Do not put production credentials in Git, the Docker image, or public frontend variables. Use a long, unique password and rotate it by changing the Vercel environment variable and redeploying. The committed `.env.example` contains placeholders only, never usable credentials.
 
 The browser authenticates through the MedNet API using a server-side session cookie and CSRF protection. The API resolves account roles and status from `platform_accounts`; it never trusts a role supplied by the browser. The configured administrator account cannot be suspended, demoted, or deleted through the account APIs.
 
@@ -46,11 +46,13 @@ Registration and resend use privacy-preserving responses. The six-digit code is 
 
 The verification page includes a resend action that requests a fresh code and secure link through
 the MedNet API. Google OAuth is optional; set both Google client credentials and register
-`https://mednet.lpad.ekddigital.com/login/oauth2/code/google` in the Google Cloud OAuth client.
+`https://mednetlib.com/login/oauth2/code/google` in the Google Cloud OAuth client.
 Google can link only an existing account with the same verified email. See
 [Authentication Setup](AUTHENTICATION_SETUP.md) for the local callback and account-linking rules.
 
-All grouped services in an LPAD project receive the project's configured environment variables during build and runtime. Keep secrets in the LPAD project environment, never in source code or client bundles. Treat services in one project as sharing the same secret access; use separate LPAD projects if services need different secret privileges.
+Vercel services in one project receive the project's configured environment variables during build and runtime. Keep secrets server-side, never in source code or client bundles. Treat services in one project as sharing the same secret access; do not expose server variables through `NEXT_PUBLIC_*` variables or client code.
+
+The Vercel Java container scales down when idle. Spring's scheduled reminders and email-outbox delivery are therefore not guaranteed while the API service is inactive. No Cron Job is configured; reliable background delivery requires a separate always-on worker strategy.
 
 ## Current scope
 

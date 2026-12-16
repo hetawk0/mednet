@@ -22,7 +22,7 @@ mednet:
       enabled: ${MEDNET_EMAIL_NOTIFICATIONS_ENABLED:true}
       initial-delay: ${MEDNET_EMAIL_DISPATCH_INITIAL_DELAY:PT10S}
       dispatch-interval: ${MEDNET_EMAIL_DISPATCH_INTERVAL:PT15S}
-      web-base-url: ${MEDNET_WEB_BASE_URL:http://localhost:3000}
+      web-base-url: ${MEDNET_WEB_BASE_URL:${MEDNET_PUBLIC_URL:${NEXTAUTH_URL:http://localhost:3000}}}
   admin:
     email: ${MEDNET_ADMIN_EMAIL:}
     password: ${MEDNET_ADMIN_PASSWORD:}
@@ -44,7 +44,7 @@ springdoc:
     tags-sorter: alpha
 
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:${SERVER_PORT:8080}}
   shutdown: graceful
   forward-headers-strategy: framework
   servlet:

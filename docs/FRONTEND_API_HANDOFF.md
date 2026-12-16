@@ -8,16 +8,15 @@ validation, or clinical workflow rules.
 
 The OpenAPI specification is generated from the running Spring Boot application:
 
-- Production Swagger UI: <https://mednet.lpad.ekddigital.com/swagger-ui/>
-- Production OpenAPI JSON: <https://mednet.lpad.ekddigital.com/api-docs/>
+- Production Swagger UI: <https://mednetlib.com/swagger-ui/>
+- Production OpenAPI JSON: <https://mednetlib.com/api-docs/>
 - Local Swagger UI: <http://localhost:8080/swagger-ui>
 - Local OpenAPI JSON: <http://localhost:8080/api-docs/>
 
 The production reference is protected and requires a MedNet `ADMIN` or `SUPER_ADMIN` session.
 Sign in through the MedNet web application using an account provisioned for development; do not
-share administrator credentials. The API paths are routed to the Spring Boot service by the
-Launchpad manifest. Production uses trailing-slash canonical paths; Swagger UI routes directly
-to its index from `/swagger-ui/` to avoid a redirect loop with the hosting proxy.
+share administrator credentials. Vercel routes the API paths to the Spring Boot container service
+under the same public domain.
 
 The admin console's **User management** area supports account provisioning with a display name and
 initial manual or generated password; generated passwords are shown once after creation. Public
