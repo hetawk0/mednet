@@ -23,7 +23,7 @@ Status key: **Designed** = full bespoke screen in reference · **Template** = ge
 | About, Services | None (footer links only) | `/about`, `/services` | ✅ 4B: interpreted with `PageIntro` + cards (`DESIGN_SYSTEM.md` §14) | — |
 | For providers | None | `/for-providers` | ✅ Provider requirements, application details and sign-in path | — |
 | Contact | None | `/contact` | ✅ Responsive contact-details panel with phone, email and location; shared public footer repeats the same official details | — |
-| Help, Privacy, Terms, Accessibility | None | `/help`, `/privacy`, `/terms`, `/accessibility` | ✅ Pending-approval message, direct contact details and Find a doctor action; no policy content is invented | — |
+| Help, Privacy, Terms, Accessibility | None | `/help`, `/privacy`, `/terms`, `/accessibility` | ✅ Public service guidance and policy information in a shared responsive article layout; factual claims reflect implemented behavior | — |
 | Doctor discovery / booking flow | Component-level preview only (DS → Components) | `/find-care` | ✅ 4B: `features/find-care/*` (search, open-times drawer, patient request) | `GET /providers`, `GET /providers/{id}/availability`, `POST /appointments` |
 
 ### Auth

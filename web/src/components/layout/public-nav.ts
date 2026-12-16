@@ -1,7 +1,6 @@
 /**
- * Public navigation from the reference header and footer. Every entry has a route: pages whose
- * content is not approved yet (Help, Privacy, Accessibility, Terms) are placeholder pages that say
- * so (features/public/pending-page.tsx), so no link leads nowhere.
+ * Public navigation from the reference header and footer. Every entry has a working route with
+ * content appropriate to the current MedNet services.
  */
 export type PublicLink = { label: string; href: string };
 

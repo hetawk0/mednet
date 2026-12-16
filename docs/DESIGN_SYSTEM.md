@@ -390,7 +390,7 @@ unchanged because it is the stated scale for other display uses.
 | "Representative providers" with fictional profiles, fees, "Profile verified", "View profile" | "Approved providers", real profiles, real next open time, no fee, "See open times" | no fees/payments; no profile page or endpoint |
 | Band: verified profiles · suitable location · transparent fixed fees · provider payout tracking | approved profiles · in person or by text · records shared with consent · laboratory and home care | payments out of scope; replacements are implemented capabilities |
 | Steps: "Book securely… authorize payment"; "Join online… prescriptions" | "Request a time… the doctor confirms"; "Attend in person or join the text consultation… released results" | no payments or prescribing |
-| Header Help; footer Help center, Privacy, Accessibility, Terms | linked to pages stating content is pending approval (user decision 2026-10-17); each offers a route to Contact | no approved policy or help content; nothing is invented (§14.4) |
+| Header Help; footer Help center, Privacy, Accessibility, Terms | factual service guidance and policy information in a shared responsive reading layout; privacy and terms describe documented product behavior and avoid unsupported compliance claims | record-retention periods and some Liberian legal requirements remain unresolved; policy text must not imply a completed legal review |
 | Footer "Prototype content is fictional" | removed | live data |
 
 ### 14.4 Fidelity correction (2026-10-17)

@@ -65,6 +65,7 @@ export function AuthShell({
                 alt="Two healthcare professionals reviewing information on a tablet"
                 fill
                 priority
+                unoptimized
                 sizes="(min-width: 1200px) 60vw, 100vw"
                 className="object-cover"
               />
