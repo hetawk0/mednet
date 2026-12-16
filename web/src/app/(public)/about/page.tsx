@@ -58,6 +58,10 @@ export default function AboutPage() {
       <PageIntro
         eyebrow="About MedNet"
         title="Healthcare access, connected for Liberia"
+        image={{
+          src: "/images/care-compassion.webp",
+          alt: "One person gently holding another person's hand",
+        }}
         actions={
           <>
             <ButtonLink href="/find-care">Find a doctor</ButtonLink>

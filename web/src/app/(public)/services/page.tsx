@@ -81,6 +81,10 @@ export default function ServicesPage() {
       <PageIntro
         eyebrow="MedNet services"
         title="What you can do with MedNet"
+        image={{
+          src: "/images/digital-care.webp",
+          alt: "A healthcare professional using a mobile phone beside a stethoscope",
+        }}
         actions={
           <>
             <ButtonLink href="/find-care">Find a doctor</ButtonLink>

@@ -87,16 +87,22 @@ rely on colour alone (text + icon always accompany status colour).
   | Doctor: Schedule, Patients, Clinical work, Earnings | not captured in detail | `CalendarClock`, `Users`, `Stethoscope`, `WalletCards` | interpretation; review against Figma |
   | Operations items | numbered `01`–`07` | — | match (numbers, no icons) |
 
-- Photography: authentic healthcare photography with descriptive alt text.
-  **Hero image (provisional):** `web/public/images/hero-care.jpg`, 1400×933, downloaded on 2026-10-10 from
-  `https://images.unsplash.com/photo-1666886573553-6548db92db79` (the image the reference uses; alt text
-  "A doctor discussing care with a patient using a tablet"). It is self-hosted so the site has no runtime
-  dependency on Unsplash. **Licensing:** the standard `images.unsplash.com/photo-…` path indicates the
-  Unsplash License (free commercial use, attribution appreciated but not required, no selling unaltered
-  copies, no use to build a competing service), not Unsplash+. The photographer and licence could not be
-  verified automatically (Unsplash blocked the request). Confirm the photo page, record the
-  photographer's credit, and confirm the people depicted are appropriate for MedNet's use before
-  production.
+- Photography: authentic healthcare photography with descriptive alt text. Images are self-hosted,
+  compressed WebP/JPEG assets; do not make a visitor's browser depend on Unsplash at runtime.
+  - Homepage hero: `web/public/images/hero-care.jpg`, 1400×933, from
+    `https://images.unsplash.com/photo-1666886573553-6548db92db79`.
+  - About intro: `web/public/images/care-compassion.webp` (1000×900), from
+    `https://images.unsplash.com/photo-1584515933487-779824d29309`.
+  - Services intro: `web/public/images/digital-care.webp` (1000×900), from
+    `https://images.unsplash.com/photo-1576091160399-112ba8d25d1d`.
+  The standard `images.unsplash.com/photo-…` URLs indicate the Unsplash License (commercial use;
+  attribution appreciated but not required; do not sell unaltered copies or use them to build a
+  competing service). The photo pages could not be accessed in the verification environment, so
+  page-specific license details and photographer credits remain unverified; confirm them before
+  production. These are illustrative stock images, not MedNet staff or provider profiles.
+  **Vercel Services note:** the deployed `/_next/image` endpoint returns 404, while local files under
+  `/public` are served correctly. Public marketing images therefore use Next.js `Image` with
+  `unoptimized`, and new photo assets should be resized/compressed before adding.
 
 ## 6. Accessibility baseline (stated, WCAG 2.2 AA)
 
@@ -414,9 +420,9 @@ Not changed, by earlier decision: the single search field, content in §14.2, th
   `Pagination`. Each card opens a `Drawer` (right sheet from 768px, bottom sheet below) with a radio
   list of open times grouped by day in Liberia time, the selected-time summary, and a footer action that
   depends on the session (sign in / send request / patient-only notice).
-- **About and Services:** `PageIntro` (the homepage gradient, eyebrow and semibold H1 at 48px), then the
-  homepage steps pattern (About) or a 1/2/3-column icon `Card` grid (Services) with `#id` anchors and an
-  informational `Alert` listing what is not available.
+- **About and Services:** `PageIntro` (the homepage gradient, eyebrow and semibold H1 at 48px), with
+  optional responsive local photography, then the homepage steps pattern (About) or a 1/2/3-column icon
+  `Card` grid (Services) with `#id` anchors and an informational `Alert` listing what is not available.
 - Times are always labelled "Liberia time (GMT)", so people booking from abroad are not misled.
 
 ## 15. Patient workspace (Phase 4C)

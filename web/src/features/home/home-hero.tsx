@@ -22,7 +22,7 @@ export function HomeHero() {
       aria-labelledby="home-title"
       className="relative overflow-hidden bg-[linear-gradient(105deg,#f9faf8_0%,#f2f6f3_56%,#e7f2ed_100%)]"
     >
-      <div className="mx-auto grid max-w-page gap-5 px-4 pt-[4.875rem] pb-5 md:gap-[4.75rem] md:pb-0 md:px-6 md:pt-[6.25rem] lg:min-h-[40.625rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-center lg:gap-12 lg:px-8 lg:py-0 xl:grid-cols-[56.875rem_27.1875rem] xl:gap-[4.75rem]">
+      <div className="mx-auto grid max-w-page gap-5 px-4 pt-[4.875rem] pb-5 md:gap-[4.75rem] md:pb-0 md:px-6 md:pt-[6.25rem] lg:min-h-[40.625rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:items-center lg:gap-12 lg:px-8 lg:py-0 xl:grid-cols-[minmax(0,1fr)_minmax(0,27.1875rem)] xl:gap-[4.75rem]">
         <div className="min-w-0 lg:py-[4.375rem]">
           <p className="flex items-center gap-[0.5625rem] text-badge font-bold tracking-[0.11em] text-action uppercase">
             <span aria-hidden className="h-0.5 w-[1.4375rem] bg-action" />
@@ -98,6 +98,7 @@ export function HomeHero() {
               alt="Two healthcare workers reviewing information together"
               fill
               priority
+              unoptimized
               sizes="(min-width: 1200px) 435px, (min-width: 768px) 352px, 90vw"
               className="object-cover object-[58%_center]"
             />
