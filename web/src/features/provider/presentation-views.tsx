@@ -1,32 +1,17 @@
-import { CalendarClock, FileText, LockKeyhole, MessageSquareText, WalletCards, type LucideIcon } from "lucide-react";
+import { CalendarClock, FileText, LockKeyhole, MessageSquareText, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardHeader } from "@/components/ui/card";
-import { FictionalDataBadge } from "@/components/ui/fictional-data-badge";
 import { CountBadge, PrivacyCard, ViewBand, ViewColumns } from "@/features/patient/view-frame";
-import { FICTIONAL_EARNINGS } from "./fictional";
 
-/** Earnings & payouts — presentation-only (payments and payouts are out of scope). */
 export function ProviderEarnings() {
   return (
     <>
-      <ViewBand eyebrow="Doctor workspace" title="Earnings & payouts" description="A preview of the approved earnings design. MedNet does not take payments or make payouts." action={<FictionalDataBadge />} />
+      <ViewBand eyebrow="Doctor workspace" title="Earnings & payouts" description="Payment collection and provider payouts are not available on MedNet." />
       <ViewColumns>
-        <Alert tone="info" icon={WalletCards} title="Earnings and payouts are not available on MedNet">
-          Appointments are not paid through MedNet. The values below are example data from the design, not your account.
+        <Alert tone="info" title="No earnings or payout data">
+          MedNet does not currently collect payments or record provider earnings and payouts.
         </Alert>
-        <Card>
-          <CardHeader eyebrow="Current view" title="Provider financial summary" action={<CountBadge count={FICTIONAL_EARNINGS.data.length} />} />
-          <dl className="mt-4 grid gap-3 md:grid-cols-2">
-            {FICTIONAL_EARNINGS.data.map((item) => (
-              <div key={item.label} className="rounded-sm border border-border p-4">
-                <dt className="text-caption text-text-muted">{item.label}</dt>
-                <dd className="mt-0.5 text-title font-bold text-green-950">{item.value}</dd>
-                <dd className="text-caption text-text-secondary">{item.note}</dd>
-              </div>
-            ))}
-          </dl>
-        </Card>
       </ViewColumns>
     </>
   );
@@ -66,7 +51,11 @@ export function ProviderHelp() {
       <ViewColumns
         aside={
           <PrivacyCard>
-            A MedNet support team and contact channel are not available yet. MedNet does not replace emergency services.
+            For account or platform questions,{" "}
+            <Link href="/contact" className="font-semibold text-green-800 underline underline-offset-2">
+              contact MedNet
+            </Link>
+            .
           </PrivacyCard>
         }
       >

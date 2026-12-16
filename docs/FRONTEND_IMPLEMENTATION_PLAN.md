@@ -40,7 +40,7 @@ web/src/
 │   └── workspace/            workspaces.ts — registry of the 9 designed workspaces, nav, backend support
 └── lib/
     ├── api/                  client.ts (CSRF, session cookie, JSON, 204), errors.ts (ApiRequestError), session.ts
-    ├── fictional.ts          presentation-only data convention
+    ├── fictional.ts          isolated /preview fixture convention
     └── cn.ts                 class-name join
 web/e2e/                      Playwright specs (390 / 820 / 1440px projects)
 ```
@@ -58,16 +58,16 @@ Conventions:
   `getSession()` returns `null` on 401. No global store; React state per feature until a real need appears.
 - **Authorization:** `homePathForRole` mirrors the backend's existing redirects exactly. Frontend
   gating is for clarity only; the backend enforces every request.
-- **Presentation-only screens** follow `DESIGN_SYSTEM.md` §11 (fictional data plus a visible badge, no
-  invented endpoints).
+- **Unsupported signed-in screens** follow `DESIGN_SYSTEM.md` §11 (clear unavailable state, no
+  fabricated account data); fictional fixtures are isolated to `/preview`.
 - **Styling:** token utilities only (`bg-action`, `text-text-secondary`, `rounded-md`). No raw hex values
   in components. Legacy classes are not extended.
 - **Tests:** unit tests next to the code (`*.test.ts[x]`); browser checks in `web/e2e`.
 
 ## 3. Decisions (approved 2026-10-10)
 
-1. **Payments and financial UI:** keep every design. No payment collection or payment-gated flow.
-   Presentation-only with labelled fictional data until the backend is approved.
+1. **Payments and financial UI:** no payment collection or payment-gated flow. Signed-in routes show an
+   unavailable state and no balances or transactions until a real backend is approved.
 2. **Collection provider, Collection agent, Customer support, Financial officer:** kept in the roadmap
    and registered as workspaces with `backendRole: null`. Built from shared components as
    presentation-only. No invented permissions or endpoints.
@@ -88,10 +88,10 @@ Conventions:
 | 3 Components | `components/ui`, `healthcare`, `workspace` with states; `/foundation` showcase; unit, browser, fidelity, axe tests | ✅ approved |
 | 4A Account access | Sign-in, register, verify, reset, `/account` on `AuthShell` + `lib/api`; contracts unchanged; live-API browser tests | ✅ approved |
 | 4B Public | Homepage to reference with live directory data; `/find-care` discovery + appointment requests over `/providers`, `/appointments`; About, Services | ✅ approved |
-| 4C Patient | `/patient/*` in `WorkspaceShell`: overview, appointments, records, laboratory, profile; payments presentation-only | ✅ approved |
-| 4D Doctor/provider | `/provider/*`: overview, schedule, appointments, consultations, patients (consent-gated), clinical work, messages, profile; earnings presentation-only; `PROVIDER` → `/provider`; additive `AppointmentDetails` fields | ✅ approved |
+| 4C Patient | `/patient/*` in `WorkspaceShell`: overview, appointments, records, laboratory, profile; payments unavailable without sample transactions | ✅ approved |
+| 4D Doctor/provider | `/provider/*`: overview, schedule, appointments, consultations, patients (consent-gated), clinical work, messages, profile; earnings unavailable without sample amounts; `PROVIDER` → `/provider`; additive `AppointmentDetails` fields | ✅ approved |
 | 4E Administration | `/admin/*`: role-aware super-administrator and administrator workspaces in `WorkspaceShell`, legacy parity plus appointments and service-request queues; super-admin login fix; Google `PROVIDER → /provider`; applicant link | ✅ approved |
-| 4F Laboratory | `/laboratory/*`: overview, orders (start, submit result for doctor review), results, profile; specimens, catalogue, pricing, audit presentation-only; `LABORATORY` → `/laboratory`; admin status restriction and `assignedStaffPublicId` | ✅ approved |
+| 4F Laboratory | `/laboratory/*`: overview, orders (start, submit result for doctor review), results, profile; unsupported specimens, catalogue, pricing, audit routes show unavailable states without sample data; `LABORATORY` → `/laboratory`; admin status restriction and `assignedStaffPublicId` | ✅ approved |
 | 4G Presentation-only operations | `/preview/*` (prod-gated): collection provider/agent, support, finance, specimen lifecycle, permissions matrix; laboratory result read-back; Google `LABORATORY → /laboratory`; final integration review | ✅ approved |
 | 5A PostgreSQL integration | Root-cause the rejected local credentials; isolated `_test` databases with a guarded reset; full workflow suite and live-API specs on PostgreSQL; `docs/POSTGRESQL_SETUP.md` | ✅ approved (Supabase PostgreSQL 17.6: workflow IT 28/28, live suites 174/174) |
 | 5B Security audit | Authentication, authorization, web security, dependency audit, preview gating; narrowly scoped fixes with tests; `docs/SECURITY_AUDIT.md` | ✅ offline audit approved |
@@ -148,12 +148,12 @@ Order as authorised on 2026-10-10: 4A → 4G, one package at a time, each stoppe
    `/providers` and `/providers/{id}/availability`.
 3. **4C Patient workspace:** move `/patient` into `WorkspaceShell` and add a `patient/layout.tsx` session
    guard (UX only). Overview from live `/appointments`, `/lab-requests`, `/home-care-requests` and
-   `/notifications`. Records and profile follow. Payments are presentation-only.
+   `/notifications`. Records and profile follow. Payments show an unavailable state without sample transactions.
 4. **4D Doctor/provider workspace:** inspect the redirect contracts first. Adding `PROVIDER` to
    `homePathForRole` changes the post-sign-in destination (the backend's Google success handler sends
    providers to `/account` too), so it needs both sides changed together and explicit approval.
 5. **4E Administration:** split `admin-portal.tsx` into the Super administrator and Administrator
    workspaces with feature parity before any new UI. **Done** — see `FRONTEND_PROGRESS.md` Phase 4E log.
 6. **4F Laboratory** — **done** (`/laboratory/*`, live laboratory → doctor → patient workflow, admin status
-   restriction, `assignedStaffPublicId`); then **4G** presentation-only operations workspaces — **done**
+   restriction, `assignedStaffPublicId`); then **4G** isolated `/preview` operations workspaces — **done**
    (`/preview/*`, off in production unless `MEDNET_PREVIEW_WORKSPACES=enabled`).

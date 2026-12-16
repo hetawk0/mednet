@@ -36,7 +36,7 @@ public class AdminReportRepository {
 
     public long totalRegisteredPatients() {
         Long count = jdbc.queryForObject(
-                "select count(*) from platform_accounts where account_type = 'PATIENT'",
+                "select count(*) from platform_accounts where account_type in ('PATIENT', 'PROVIDER')",
                 Long.class);
         return count == null ? 0 : count;
     }
@@ -50,7 +50,7 @@ public class AdminReportRepository {
                        status,
                        count(*) as total
                 from platform_accounts
-                where account_type = 'PATIENT' and created_at >= ? and created_at < ?
+                where account_type in ('PATIENT', 'PROVIDER') and created_at >= ? and created_at < ?
                 group by extract(year from created_at), extract(month from created_at), account_type, status
                 order by report_year, report_month, status
                 """, from, to);

@@ -312,6 +312,15 @@ export function SignInPanel() {
         ) : null}
       </div>
 
+      {mode === "login" ? (
+        <p className="border-t border-border pt-5 text-data text-text-secondary">
+          Healthcare professional?{" "}
+          <Link href="/for-providers" className="rounded-sm font-semibold text-green-800 underline-offset-2 hover:underline">
+            See requirements and apply
+          </Link>
+        </p>
+      ) : null}
+
       {mode === "login" && googleEnabled ? (
         <div className="border-t border-border pt-5">
           <p className="mb-3 text-caption font-semibold text-text-secondary">Or continue with</p>

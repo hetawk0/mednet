@@ -167,9 +167,6 @@ export function HomeCareHelp() {
           ))}
         </dl>
       </Card>
-      <Alert tone="warning" title="Not for emergencies">
-        MedNet does not replace emergency services.
-      </Alert>
     </>
   );
 }

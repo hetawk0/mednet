@@ -9,7 +9,6 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader, Eyebrow } from "@/components/ui/card";
-import { FictionalDataBadge } from "@/components/ui/fictional-data-badge";
 import { ActivityList, ActivityRow } from "@/components/ui/lists";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateMessage } from "@/components/ui/state-message";
@@ -20,7 +19,6 @@ import { ErrorRow } from "@/features/workspace/states";
 import { actionError, useResource, type Resource } from "@/features/workspace/use-resource";
 import { needsResponse } from "./appointments";
 import { loadReviewQueue, patientLabel } from "./clinical-work";
-import { FICTIONAL_EARNINGS } from "./fictional";
 import { providerApi } from "./provider-api";
 import { useApprovedProvider } from "./provider-workspace";
 
@@ -190,24 +188,6 @@ export function ProviderOverview() {
           </div>
         </div>
       </div>
-
-      <Card>
-        <CardHeader
-          eyebrow="Earnings and payouts"
-          title="Provider financial summary"
-          action={<FictionalDataBadge />}
-        />
-        <dl className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-          {FICTIONAL_EARNINGS.data.map((item) => (
-            <div key={item.label} className="rounded-sm border border-border p-3">
-              <dt className="text-caption text-text-muted">{item.label}</dt>
-              <dd className="mt-0.5 text-[1.0625rem] font-bold text-green-950">{item.value}</dd>
-              <dd className="text-caption text-text-secondary">{item.note}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-3 text-caption text-text-secondary">MedNet does not take payments or make payouts. These are example values from the design.</p>
-      </Card>
 
       <Alert tone="success" icon={ShieldCheck} title="Clinical and administrative work are separated.">
         Patient records open only within a confirmed care relationship and with the patient’s permission.

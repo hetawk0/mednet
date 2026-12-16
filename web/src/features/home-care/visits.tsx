@@ -81,11 +81,15 @@ function PagedVisitQueue({ limit, title }: { limit?: number; title: string }) {
   const columns: DataColumn<HomeCareRequest>[] = [
     {
       id: "request",
-      header: "Request",
+      header: "Care requested",
       primary: true,
-      cell: (request) => <code className="font-mono font-semibold">{homeCareReference(request.id)}</code>,
+      cell: (request) => (
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="font-semibold [overflow-wrap:anywhere]">{request.requestedService}</span>
+          <code className="font-mono text-caption text-text-secondary">{homeCareReference(request.id)}</code>
+        </span>
+      ),
     },
-    { id: "care", header: "Care requested", cell: (request) => <span className="[overflow-wrap:anywhere]">{request.requestedService}</span> },
     {
       id: "visit",
       header: "Visit",

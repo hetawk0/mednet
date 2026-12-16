@@ -74,7 +74,7 @@ public class PatientProfileService {
     private PlatformAccountEntity findPatientAccount(String email) {
         PlatformAccountEntity account = accounts.findFirstByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient account not found"));
-        if (!"PATIENT".equals(account.getAccountType())) {
+        if (!PatientCareAccess.supportsPatientWorkspace(account.getAccountType())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Patient profile access is not allowed");
         }
         return account;

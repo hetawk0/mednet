@@ -15,6 +15,7 @@ export default function SignInPage() {
       eyebrow="Secure access"
       title="Sign in securely."
       description="Sign in with your MedNet account or create a new patient account. Healthcare providers sign up separately, and provider access opens after an administrator approves the application."
+      showPhoto
     >
       <SignInPanel />
     </AuthShell>

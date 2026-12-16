@@ -1,13 +1,10 @@
 "use client";
 
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
-import { FictionalDataBadge } from "@/components/ui/fictional-data-badge";
-import { ActivityList, ActivityRow, DescriptionList } from "@/components/ui/lists";
+import { DescriptionList } from "@/components/ui/lists";
 import { Tabs } from "@/components/ui/tabs";
 import { NotificationPreferencesPanel } from "@/features/workspace/notification-preferences";
-import { fictional } from "@/lib/fictional";
 import { ACCOUNT_TYPES } from "./admin-api";
 import { AccountsPanel } from "./accounts";
 import { AdminPageHeading } from "./frame";
@@ -167,34 +164,16 @@ export function ReportsPageView() {
   );
 }
 
-/** Escalations has no backend: presentation-only, labelled fictional (DESIGN_SYSTEM.md §11). */
-const FICTIONAL_ESCALATIONS = fictional([
-  { ref: "ESC-104", title: "Appointment service issue", meta: "Provider unavailable · example", status: "Escalated" },
-  { ref: "ESC-097", title: "Partner capacity", meta: "Coverage reduced in one area · example", status: "Review" },
-  { ref: "ESC-091", title: "Rebooking coordination", meta: "Provider cancellation · example", status: "Pending" },
-]);
-
 export function EscalationsView() {
   return (
     <>
       <AdminPageHeading
         title="Escalations"
-        description="A preview of the approved escalation design. MedNet does not have an escalation workflow yet."
-        action={<FictionalDataBadge />}
+        description="MedNet does not have an escalation workflow yet."
       />
       <Alert tone="info" title="Escalations are not available yet">
-        These rows are example data from the design. Use the task queue for real home-care and laboratory requests.
+        Use the task queue to manage home-care and laboratory requests currently assigned to administrators.
       </Alert>
-      <Card>
-        <CardHeader eyebrow="Administrator submenu" title="Escalations" action={<FictionalDataBadge />} />
-        <div className="mt-4">
-          <ActivityList label="Example escalations">
-            {FICTIONAL_ESCALATIONS.data.map((item) => (
-              <ActivityRow key={item.ref} marker="ESC" title={item.title} meta={`${item.ref} · ${item.meta}`} trailing={<Badge tone="neutral">{item.status}</Badge>} />
-            ))}
-          </ActivityList>
-        </div>
-      </Card>
     </>
   );
 }

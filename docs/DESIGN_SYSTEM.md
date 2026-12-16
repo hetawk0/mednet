@@ -147,7 +147,7 @@ roles; permissions, data exposure and actions are not.
 | Icons | Lucide React, 1.8px stroke (§5). |
 | Hero photo | Keep provisionally, self-hosted; licensing to confirm (§5). |
 | Reference defects | Fix, don't reproduce (see `PAGE_INVENTORY.md` §4 and §10 below). |
-| Payments / unsupported roles | Keep designs; presentation-only with fictional data (§11). |
+| Unsupported signed-in views | Keep routes where needed, but show an explicit unavailable state and no sample account data (§11). |
 
 ## 10. Implementation (Phase 2)
 
@@ -185,15 +185,16 @@ Shared layouts (`web/src/components/layout`):
 | `WorkspaceShell` | Navigation/Dashboard sidebar + top bar | **Fixes:** the sidebar is sticky and fills the viewport height. **Responsive adjustment:** a 72px icon rail below 1200px (the reference keeps the full 244px sidebar at 820px, squeezing content). The wordmark is white on the sidebar; the reference's dark-green-on-dark-green patient wordmark fails contrast. The prototype's "Switch workspace" select is not built, because the backend gives each account one role. |
 | Workspace content wrappers | Role workspaces and previews | Use `max-w-content` (1480px maximum) consistently; forms, prose and detail views keep their own narrower measures. |
 | `Wordmark` | MedNet logotype | Official artwork since 2026-11-17 (§ Brand assets): full-colour logo on light surfaces, reversed logo in the expanded sidebar, the official favicon mark on a 40px white tile in the collapsed rail (its dark teal stroke is 1.3:1 on the sidebar green). The link keeps the name "MedNet home"; the image is decorative (`alt=""`). Heights: public header 28px on phones / 40px from 768px; footer and sidebar 40px; auth pages 32/40px; session screens 32px. Replaced the earlier text wordmark (green-900, −0.04em). |
-| `FictionalDataBadge` | "Fictional data" chip | Required on every presentation-only screen. |
+| `FictionalDataBadge` | "Fictional data" chip | Reserved for isolated `/preview` workspaces and other explicitly fictional design previews. |
 
 ## 11. Presentation-only data convention
 
-Approved designs whose backend does not exist (payments, payouts, collection provider/agent, customer
-support, financial officer, parts of laboratory) may be built with fictional data:
-`src/features/<domain>/fictional.ts`, wrapped with `fictional()` from `src/lib/fictional.ts`, and always
-displayed with `<FictionalDataBadge />`. They must never call invented endpoints or be described as
-integrated. The workspace registry records each view's `backend` support (`supported` / `partial` / `none`).
+Fictional fixtures are confined to the isolated `/preview` workspaces, are wrapped with `fictional()`
+from `src/lib/fictional.ts`, and are shown under the explicit "Preview only — Fictional data" banner.
+Signed-in workspaces must never render fictional balances, transactions, catalogue entries, audit events,
+or escalations. If a capability has no backend, its signed-in route may remain for a clear availability
+message, but it must not imply the feature is live or display sample account data. The workspace registry
+records each view's backend support (`supported` / `partial` / `none`); it does not authorize requests.
 
 ## 12. Component library (Phase 3)
 
@@ -329,7 +330,8 @@ Not built, because the reference doesn't support them yet:
 - Wrap every form control in the field components so labels and errors stay linked. Don't use bare `<input>`.
 - Status always pairs colour with text (`Badge`, `StateMessage`, `StatusTimeline`); never use colour alone.
 - Use the healthcare status badges for API statuses. Don't hand-pick tones per page.
-- Presentation-only screens add `<FictionalDataBadge />` (§11).
+- `/preview` screens show the "Preview only — Fictional data" banner (§11); signed-in screens with
+  unsupported capabilities show an unavailable state with no sample account data.
 - `sm:` doesn't exist. Use the compact default, `md:` (768px), `lg:` (1200px) and `xl:` (1440px).
 
 ## 13. Account access pages (Phase 4A)
@@ -464,7 +466,7 @@ Not changed, by earlier decision: the single search field, content in §14.2, th
 | Doctor specialty under the name | "Approved provider" | `AppointmentDetails` has no specialty |
 | For you: "Confirm virtual care consent", "Reply to your doctor" | derived only from real state: incomplete profile; proposed new time | no virtual-care consent or unread-message API |
 | "Prescription available · Private" etc. | real records (category, date) and released lab results | — |
-| Payments "Latest receipt USD 35.00 Authorized" | kept, labelled **Fictional data**, with "MedNet does not take payments" | approved presentation-only rule |
+| Payments "Latest receipt USD 35.00 Authorized" | removed; payments page states that no payment activity exists | no payment collection or payment records |
 | Template list items (APT-3084 …) with "View appointment" | appointment rows with date tile, status, mode, duration; Cancel; proposed-time panel with Accept / Keep original / Cancel | real actions only |
 | Messages: "MedNet Support", "Laboratory updates" threads | doctor conversations only; "Start a conversation" lists the care team | no support or lab messaging |
 | Help: "Get help", "Contact support" | three factual topics linking to the real feature; the support team is stated as not available | no support channel or approved help content |
@@ -551,7 +553,7 @@ Request forms and messages carry the approved line "MedNet does not replace emer
 | Operational signals cards | omitted; counts appear in metrics and priority work | no signal data |
 | Sub-view template "Open workflow / View activity", "Status: all / Date: current period" | real actions for the record; real filters only (no date filter in the API) | API contract |
 | Super administrator menu has six items | eight: Task queue and Appointments added | the backend gives `SUPER_ADMIN` every `ADMIN` capability; keeps legacy queues reachable |
-| Escalations | presentation-only list with the Fictional data badge | no escalation API |
+| Escalations | unavailable message; no sample records | no escalation API |
 | Verification (credentials) | email verification queue | MedNet does not verify credentials |
 
 ## 18. Laboratory workspace (Phase 4F)
@@ -580,8 +582,8 @@ Request forms and messages carry the approved line "MedNet does not replace emer
 | Order detail: specimen requirements, laboratory fee, estimated turnaround, authorized context, "Accept order" / "Reject with reason" | requested test text, dates, timeline; "Start processing" | no such data; no accept/reject endpoint; payments out of scope |
 | Processing stages 1–7 (order accepted … professional validation … released to doctor) | Assigned → Processing → Result submitted → Doctor review → Released to patient | real MedNet flow; the doctor releases to the patient |
 | "Upload does not equal validation" | "Submitting does not release a result" | same principle for the real flow |
-| Specimen receipt checklist, Accept/Reject specimen, Upload result document, Validate result, Release to doctor | text result form ("Submit for doctor review"); specimen items moved to the presentation-only Specimens page with disabled checkboxes | no specimen or document API; release is the doctor's |
-| Provider finance block on the overview | Pricing & payouts page, presentation-only | payments out of scope |
+| Specimen receipt checklist, Accept/Reject specimen, Upload result document, Validate result, Release to doctor | text result form ("Submit for doctor review"); unsupported specimen route shows an unavailable message | no specimen or document API; release is the doctor's |
+| Provider finance block on the overview | removed; earnings route states that financial data is unavailable | no payment collection or payout API |
 | "Test catalogue" heading action | "All orders" | no catalogue |
 
 ## 19. Preview operations workspaces (Phase 4G)

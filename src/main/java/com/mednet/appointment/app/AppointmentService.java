@@ -283,7 +283,7 @@ public class AppointmentService {
     private PlatformAccountEntity patient(String email) {
         PlatformAccountEntity patient = accounts.findFirstByEmailIgnoreCase(email)
                 .orElseThrow(AppointmentService::notFound);
-        if (!"PATIENT".equals(patient.getAccountType())) {
+        if (!PatientCareAccess.supportsPatientWorkspace(patient.getAccountType())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Patient appointment access is not allowed");
         }
         return patient;

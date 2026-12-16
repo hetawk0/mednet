@@ -15,7 +15,9 @@ class AdminAuthControllerTests {
     void sessionPrefersMedNetRoleOverGenericSpringUserAuthority() {
         AdminAuthController controller = new AdminAuthController(
                 new StaticListableBeanFactory().getBeanProvider(ClientRegistrationRepository.class),
-                new StaticListableBeanFactory().getBeanProvider(PlatformAccountRepository.class));
+                new StaticListableBeanFactory().getBeanProvider(PlatformAccountRepository.class),
+                new StaticListableBeanFactory().getBeanProvider(
+                        com.mednet.provider.data.ProviderApplicationRepository.class));
         TestingAuthenticationToken authentication = new TestingAuthenticationToken(
                 "patient@example.test",
                 null,

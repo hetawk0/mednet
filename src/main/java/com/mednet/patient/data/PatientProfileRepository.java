@@ -22,7 +22,7 @@ public interface PatientProfileRepository extends JpaRepository<PatientProfileEn
             where exists (
                 select account.id from PlatformAccountEntity account
                 where account.id = profile.accountId
-                  and account.accountType = 'PATIENT'
+                  and account.accountType in ('PATIENT', 'PROVIDER')
                   and account.status = 'ACTIVE'
             )
               and exists (
@@ -37,7 +37,7 @@ public interface PatientProfileRepository extends JpaRepository<PatientProfileEn
             where exists (
                 select account.id from PlatformAccountEntity account
                 where account.id = profile.accountId
-                  and account.accountType = 'PATIENT'
+                  and account.accountType in ('PATIENT', 'PROVIDER')
                   and account.status = 'ACTIVE'
             )
               and exists (
@@ -59,7 +59,7 @@ public interface PatientProfileRepository extends JpaRepository<PatientProfileEn
               and exists (
                 select account.id from PlatformAccountEntity account
                 where account.id = profile.accountId
-                  and account.accountType = 'PATIENT'
+                  and account.accountType in ('PATIENT', 'PROVIDER')
                   and account.status = 'ACTIVE'
             )
               and exists (

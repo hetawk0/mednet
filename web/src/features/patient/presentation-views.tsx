@@ -1,44 +1,18 @@
 import { CalendarDays, LockKeyhole, ReceiptText, ShieldCheck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
-import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
-import { FictionalDataBadge } from "@/components/ui/fictional-data-badge";
 import { ActivityList, ActivityRow } from "@/components/ui/lists";
-import { FICTIONAL_RECEIPTS, type FictionalReceipt } from "./fictional";
-import { CountBadge, PrivacyCard, ViewBand, ViewColumns } from "./view-frame";
+import { CountBadge, ViewBand, ViewColumns } from "./view-frame";
 
-const receiptTone: Record<FictionalReceipt["status"], BadgeTone> = { Authorized: "info", Paid: "success", Pending: "warning" };
-
-/**
- * Payments — presentation-only (approved design kept; payments are out of scope in AGENTS.md).
- * Nothing is interactive: there is no receipt, download or transaction behind these rows.
- */
 export function PatientPayments() {
-  const receipts = FICTIONAL_RECEIPTS.data;
   return (
     <>
-      <ViewBand title="Payments" description="A preview of the approved payments design. MedNet does not take payments." action={<FictionalDataBadge />} />
+      <ViewBand title="Payments" description="Payment collection is not available on MedNet." />
       <ViewColumns>
-        <Alert tone="info" title="Payments are not available on MedNet">
-          No fees are charged for appointment requests. The rows below are example data from the design, not your account.
+        <Alert tone="info" title="No payment activity">
+          MedNet does not currently collect or record payments. No transaction or receipt is associated with your account.
         </Alert>
-        <Card>
-          <CardHeader eyebrow="Current view" title="Payments" action={<CountBadge count={receipts.length} />} />
-          <div className="mt-4 border-t border-border">
-            <ActivityList label="Example payments">
-              {receipts.map((receipt) => (
-                <ActivityRow
-                  key={receipt.reference}
-                  icon={ReceiptText}
-                  title={receipt.amount}
-                  meta={`${receipt.reference} · ${receipt.description} · ${receipt.date}`}
-                  trailing={<Badge tone={receiptTone[receipt.status]}>{receipt.status}</Badge>}
-                />
-              ))}
-            </ActivityList>
-          </div>
-        </Card>
       </ViewColumns>
     </>
   );
@@ -71,14 +45,7 @@ export function PatientHelp() {
   return (
     <>
       <ViewBand title="Help & support" description="Answers about how MedNet works for patients." />
-      <ViewColumns
-        aside={
-          <PrivacyCard>
-            A MedNet support team and contact channel are not available yet. For urgent or emergency care, contact
-            emergency services: MedNet does not replace them.
-          </PrivacyCard>
-        }
-      >
+      <ViewColumns>
         <Card>
           <CardHeader eyebrow="Current view" title="Help topics" action={<CountBadge count={topics.length} noun="topic" />} />
           <ul aria-label="Help topics" className="mt-4 divide-y divide-line-soft border-t border-border">

@@ -377,10 +377,18 @@ test.describe("super administrator actions", () => {
     ]);
   });
 
-  test("escalations are labelled presentation-only", async ({ page }) => {
+  test("unavailable escalations do not display fabricated records", async ({ page }) => {
     await stubAdminApi(page, { role: "ADMIN" });
     await page.goto("/admin/escalations");
-    await expect(page.getByText("Fictional data").first()).toBeVisible();
+    await expect(page.getByText("Escalations are not available yet")).toBeVisible();
+    await expect(page.getByText("Fictional data")).toHaveCount(0);
+    await expect(page.getByText(/ESC-\d+/)).toHaveCount(0);
+  });
+
+  test("does not advertise unavailable escalations in administrator navigation", async ({ page }) => {
+    await stubAdminApi(page, { role: "ADMIN" });
+    await page.goto("/admin");
+    await expect(page.getByRole("navigation", { name: "Administrator workspace" }).getByRole("link", { name: "Escalations" })).toHaveCount(0);
   });
 
   test("empty queues show empty states", async ({ page }) => {

@@ -8,7 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { Menu } from "@/components/ui/menu";
 import { StateMessage } from "@/components/ui/state-message";
-import { ApiRequestError, getSession, signOut, type Session } from "@/lib/api";
+import { ApiRequestError, getSession, signOut, switchWorkspace, type Session } from "@/lib/api";
 import { formatHeaderDate } from "@/features/patient/format";
 import { WorkspaceAccessState, type WorkspaceAccess } from "@/features/workspace/access-state";
 import { SESSION_EXPIRED_EVENT } from "@/features/workspace/use-resource";
@@ -95,6 +95,7 @@ export function ProviderWorkspace({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const [applicationAttempt, setApplicationAttempt] = useState(0);
   const [signOutFailed, setSignOutFailed] = useState(false);
+  const [workspaceSwitchFailed, setWorkspaceSwitchFailed] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -170,6 +171,16 @@ export function ProviderWorkspace({ children }: { children: ReactNode }) {
     }
   }
 
+  async function openPatientWorkspace() {
+    setWorkspaceSwitchFailed(false);
+    try {
+      await switchWorkspace("PATIENT");
+      router.replace("/patient");
+    } catch {
+      setWorkspaceSwitchFailed(true);
+    }
+  }
+
   if (access.state === "applicant-ended") {
     return (
       <WorkspaceAccessState access={{ state: "signed-out" }} pathname={pathname} workspaceLabel="Provider onboarding" onRetry={() => undefined}>
@@ -217,6 +228,9 @@ export function ProviderWorkspace({ children }: { children: ReactNode }) {
   const gated = !approved && pathname !== "/provider/profile";
   const accountItems = [
     { id: "profile", label: "Your profile", onSelect: () => router.push("/provider/profile") },
+    ...(access.session.availableRoles?.includes("PATIENT")
+      ? [{ id: "patient-workspace", label: "Switch to patient workspace", onSelect: () => void openPatientWorkspace() }]
+      : []),
     { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
   ];
 
@@ -245,6 +259,11 @@ export function ProviderWorkspace({ children }: { children: ReactNode }) {
           {signOutFailed ? (
             <Alert tone="critical" live="assertive" title="Sign-out failed">
               Close this browser session and try again.
+            </Alert>
+          ) : null}
+          {workspaceSwitchFailed ? (
+            <Alert tone="critical" live="assertive" title="Workspace could not be changed">
+              Please try again. Your current workspace is still active.
             </Alert>
           ) : null}
           {gated ? <ApplicationGate /> : children}

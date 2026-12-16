@@ -25,6 +25,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
+import org.springframework.security.web.context.DelegatingSecurityContextRepository;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
@@ -85,6 +89,13 @@ public class SecurityConfig {
     }
 
     @Bean
+    SecurityContextRepository securityContextRepository() {
+        return new DelegatingSecurityContextRepository(
+                new RequestAttributeSecurityContextRepository(),
+                new HttpSessionSecurityContextRepository());
+    }
+
+    @Bean
     UserDetailsService userDetailsService(
             @Value("${mednet.admin.email:}") String adminEmail,
             @Value("${mednet.admin.password:}") String adminPassword,
@@ -116,14 +127,11 @@ public class SecurityConfig {
             if (account.getPasswordHash() == null) {
                 throw new UsernameNotFoundException("Password sign-in is not configured for this account");
             }
-            String role = account.getAccountType();
-            if (role.equals("PATIENT") || role.equals("PROVIDER")) {
-                ProviderApplicationRepository providers = providersProvider.getIfAvailable();
-                boolean approvedProvider = providers != null
-                        && providers.findFirstByEmailIgnoreCaseAndStatusOrderByReviewedAtDesc(
-                                normalizedUsername, "APPROVED").isPresent();
-                role = approvedProvider ? "PROVIDER" : "PATIENT";
-            }
+            ProviderApplicationRepository providers = providersProvider.getIfAvailable();
+            boolean approvedProvider = providers != null
+                    && providers.findFirstByEmailIgnoreCaseAndStatusOrderByReviewedAtDesc(
+                            normalizedUsername, "APPROVED").isPresent();
+            String role = AccountWorkspaceRoles.defaultRole(account.getAccountType(), approvedProvider);
             return User.withUsername(normalizedUsername)
                     .password(account.getPasswordHash())
                     .roles(role)
@@ -143,6 +151,7 @@ public class SecurityConfig {
             AuthRateLimiter rateLimiter,
             ClientAddressResolver clientAddresses,
             SessionRegistry sessionRegistry,
+            SecurityContextRepository securityContextRepository,
             ObjectProvider<ClientRegistrationRepository> clientRegistrations,
             ObjectProvider<GoogleOidcUserService> googleUserServices,
             Clock clock,
@@ -160,6 +169,7 @@ public class SecurityConfig {
         SignInRateLimitFilter.RateLimitResponseWriter rateLimited =
                 (request, response, exception) -> writeRateLimited(objectMapper, request, response, exception);
         http
+                .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .csrf(csrf -> {
                     csrf.csrfTokenRepository(csrfTokenRepository);
                 })

@@ -22,6 +22,7 @@ import com.mednet.admin.data.AdminAuditEventRepository;
 import com.mednet.admin.data.PlatformAccountEntity;
 import com.mednet.admin.data.PlatformAccountRepository;
 import com.mednet.appointment.data.AppointmentRepository;
+import com.mednet.patient.app.PatientCareAccess;
 import com.mednet.provider.data.ProviderApplicationEntity;
 import com.mednet.provider.data.ProviderApplicationRepository;
 import com.mednet.record.data.ClinicalRecordEntity;
@@ -147,7 +148,7 @@ public class PatientRecordService {
     public Page<RecordDetails> providerRecords(
             String providerEmail, String patientAccountId, int page, int size) {
         PlatformAccountEntity patient = accounts.findById(patientAccountId)
-                .filter(account -> "PATIENT".equals(account.getAccountType()))
+                .filter(account -> PatientCareAccess.supportsPatientWorkspace(account.getAccountType()))
                 .orElseThrow(PatientRecordService::notFound);
         ProviderApplicationEntity provider = approvedProviderByEmail(providerEmail);
         requireRecordAccess(patient.getId(), provider.getId());
@@ -169,7 +170,7 @@ public class PatientRecordService {
             Instant effectiveAt,
             String amendsRecordId) {
         PlatformAccountEntity patient = accounts.findById(patientAccountId)
-                .filter(account -> "PATIENT".equals(account.getAccountType()))
+                .filter(account -> PatientCareAccess.supportsPatientWorkspace(account.getAccountType()))
                 .orElseThrow(PatientRecordService::notFound);
         ProviderApplicationEntity provider = approvedProviderByEmail(providerEmail);
         requireRecordAccess(patient.getId(), provider.getId());
@@ -188,7 +189,7 @@ public class PatientRecordService {
                     .orElseThrow(PatientRecordService::notFound);
         }
         PlatformAccountEntity author = accounts.findFirstByEmailIgnoreCase(providerEmail)
-                .filter(account -> "PROVIDER".equals(account.getAccountType()))
+                .filter(account -> PatientCareAccess.supportsPatientWorkspace(account.getAccountType()))
                 .orElseThrow(PatientRecordService::notFound);
         ClinicalRecordEntity saved = records.save(new ClinicalRecordEntity(
                 UUID.randomUUID().toString(),
@@ -223,7 +224,7 @@ public class PatientRecordService {
 
     private PlatformAccountEntity requirePatient(String email) {
         return accounts.findFirstByEmailIgnoreCase(email)
-                .filter(account -> "PATIENT".equals(account.getAccountType())
+                .filter(account -> PatientCareAccess.supportsPatientWorkspace(account.getAccountType())
                         && "ACTIVE".equals(account.getStatus()))
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.FORBIDDEN, "Patient record access is not allowed"));

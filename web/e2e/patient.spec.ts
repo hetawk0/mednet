@@ -44,7 +44,7 @@ const views = [
   { path: "/patient/records?tab=medications", title: "Medical information", ready: "Amoxicillin · 1 capsule" },
   { path: "/patient/records?tab=vitals", title: "Medical information", ready: "72.5 kg" },
   { path: "/patient/records?tab=sharing", title: "Medical information", ready: "Dr. Samuel Kollie" },
-  { path: "/patient/payments", title: "Payments", ready: "Payments are not available on MedNet" },
+  { path: "/patient/payments", title: "Payments", ready: "No payment activity" },
   { path: "/patient/help", title: "Help & support", ready: "Appointment help" },
   { path: "/patient/profile", title: "Your profile", ready: "Your details" },
 ];
@@ -94,10 +94,16 @@ test.describe("patient workspace", () => {
     await expect(next).toContainText("30 minutes");
     await expect(next).not.toContainText("USD");
     await expect(page.getByRole("link", { name: /Review a proposed new time/ })).toHaveAttribute("href", "/patient/appointments");
-    // The only amount on the page is the labelled presentation-only receipt.
-    const payments = page.locator("section", { hasText: "Latest receipt" });
-    await expect(payments.getByText("Fictional data")).toBeVisible();
+    await expect(page.getByText("Latest receipt")).toHaveCount(0);
+    await expect(page.getByText("Fictional data")).toHaveCount(0);
+    await expect(page.getByText(/USD|\$\d/)).toHaveCount(0);
     await expect(page.getByText("Video consultation")).toHaveCount(0);
+  });
+
+  test("does not advertise payments in patient navigation", async ({ page }) => {
+    await stubPatientApi(page);
+    await page.goto("/patient");
+    await expect(page.getByRole("navigation", { name: "Patient workspace" }).getByRole("link", { name: "Payments" })).toHaveCount(0);
   });
 
   test("a missing profile becomes the first action", async ({ page }) => {

@@ -39,16 +39,20 @@ public class PatientCareAccess {
 
     public PlatformAccountEntity requirePatient(String email) {
         return accounts.findFirstByEmailIgnoreCase(email)
-                .filter(account -> "PATIENT".equals(account.getAccountType())
+                .filter(account -> supportsPatientWorkspace(account.getAccountType())
                         && "ACTIVE".equals(account.getStatus()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Patient access is not allowed"));
     }
 
     public PlatformAccountEntity requirePatientById(String patientAccountId) {
         return accounts.findById(patientAccountId)
-                .filter(account -> "PATIENT".equals(account.getAccountType())
+                .filter(account -> supportsPatientWorkspace(account.getAccountType())
                         && "ACTIVE".equals(account.getStatus()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found"));
+    }
+
+    public static boolean supportsPatientWorkspace(String accountType) {
+        return "PATIENT".equals(accountType) || "PROVIDER".equals(accountType);
     }
 
     public PlatformAccountEntity requireActiveProviderAccount(String email) {

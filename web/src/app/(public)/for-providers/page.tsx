@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/layout/page-intro";
 import { ButtonLink } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card, CardHeader, Eyebrow } from "@/components/ui/card";
 
 export const metadata: Metadata = {
   title: "Join MedNet as a provider",
@@ -16,6 +16,13 @@ const requirements = [
   { profession: "Physician assistants", credential: "Physician assistant license" },
 ];
 
+const applicationSteps = [
+  { title: "Use one MedNet account", detail: "Create an account, or apply from your patient account menu" },
+  { title: "Add professional details", detail: "Display name, profession, or specialty" },
+  { title: "Provide your credential reference", detail: "License or registration reference for your field" },
+  { title: "Administrator review", detail: "Track your status; approval adds provider access without removing patient access" },
+];
+
 export default function Page() {
   return (
     <main id="main-content">
@@ -24,46 +31,58 @@ export default function Page() {
         title="Join MedNet as a healthcare provider"
         actions={
           <>
-            <ButtonLink href="/sign-up/provider">Apply as a provider</ButtonLink>
+            <ButtonLink href="/sign-up/provider">Create a provider account</ButtonLink>
             <ButtonLink href="/sign-in?redirect=%2Fprovider" variant="secondary">
-              Already started? Sign in to continue
+              Sign in with an existing account
             </ButtonLink>
           </>
         }
       >
-        MedNet welcomes healthcare professionals who want to make care more accessible across Liberia. Submit your professional
-        details and the license or registration reference required for your field so a MedNet administrator can review your
-        application.
+        Whether you are new to MedNet or already have a patient account, you can apply with one account. Share your professional
+        details and license or registration reference, then follow your application status as a MedNet administrator reviews it.
       </PageIntro>
-      <section aria-labelledby="requirements-title" className="mx-auto max-w-page px-4 py-10 md:px-6 lg:px-8 lg:py-14">
-        <h2 id="requirements-title" className="text-title text-ink">
-          Professional requirements
-        </h2>
-        <p className="mt-2 max-w-2xl text-body text-text-secondary">
-          Applicants should have the applicable professional license or registration for their area of practice.
-        </p>
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section aria-labelledby="journey-title" className="mx-auto max-w-page px-4 py-10 md:px-6 lg:px-8 lg:py-14">
+        <div className="max-w-3xl">
+          <Eyebrow tone="action" size="section">Application journey</Eyebrow>
+          <h2 id="journey-title" className="mt-2 text-h2 font-semibold tracking-[-0.02em] text-green-950">
+            Your application, step by step
+          </h2>
+          <p className="mt-2 text-body text-text-secondary">
+            Start with one account, share the details for your profession, and follow the review from your account.
+          </p>
+        </div>
+        <ol className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {applicationSteps.map(({ title, detail }, index) => (
+            <li key={title}>
+              <Card as="article" className="h-full">
+                <p className="text-eyebrow font-bold tracking-[0.08em] text-action">STEP {index + 1}</p>
+                <h3 className="mt-2 text-title font-semibold text-ink">{title}</h3>
+                <p className="mt-2 text-data text-text-secondary">{detail}</p>
+              </Card>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section aria-labelledby="requirements-title" className="mx-auto max-w-page px-4 pb-12 md:px-6 lg:px-8 lg:pb-16">
+        <div className="max-w-3xl">
+          <Eyebrow tone="action" size="section">What to prepare</Eyebrow>
+          <h2 id="requirements-title" className="mt-2 text-h2 font-semibold tracking-[-0.02em] text-green-950">
+            Professional requirements
+          </h2>
+          <p className="mt-2 text-body text-text-secondary">
+            Applicants should have the applicable professional license or registration for their area of practice.
+          </p>
+        </div>
+        <ul className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {requirements.map(({ profession, credential }) => (
             <li key={profession}>
               <Card as="article" className="h-full">
-                <CardHeader eyebrow="Required credential" title={profession} />
+                <CardHeader eyebrow="Required credential" title={profession} titleAs="h3" />
                 <p className="mt-3 text-data text-ink-soft">{credential}</p>
               </Card>
             </li>
           ))}
         </ul>
-        <Card className="mt-6">
-          <CardHeader eyebrow="Application details" title="What to prepare" />
-          <p className="mt-3 text-data text-ink-soft">
-            The application asks for your display name, profession or specialty, and the relevant license or registration
-            reference. MedNet records the reference you submit; it does not independently verify credentials. The current form
-            does not accept document uploads.
-          </p>
-          <p className="mt-3 text-data text-ink-soft">
-            If you already have a patient account, use <strong>Apply as a provider</strong> in your patient account menu to
-            submit an application without creating another account.
-          </p>
-        </Card>
       </section>
     </main>
   );

@@ -352,8 +352,28 @@ class AuthenticationAbuseTests {
                 .andExpect(jsonPath("$.accountType").value("PROVIDER"));
         mockMvc.perform(get("/api/v1/providers/me/patients").cookie(applicant))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/auth/workspace")
+                .cookie(applicant)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"PROVIDER\"}"))
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/v1/providers/me/application").cookie(applicant))
                 .andExpect(status().isNotFound());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                "/api/v1/patients/me/profile")
+                .cookie(applicant)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                          "fullName":"Provider Applicant",
+                          "dateOfBirth":"1990-04-12",
+                          "phoneNumber":"+231 770 123 456",
+                          "address":"Monrovia, Liberia"
+                        }
+                        """))
+                .andExpect(status().isOk());
 
         String applicationId = apply(applicant, "Dr. Abena Sirleaf")
                 .andExpect(status().isOk())
@@ -370,8 +390,25 @@ class AuthenticationAbuseTests {
         Cookie provider = signedIn(email, "198.51.111.3");
         mockMvc.perform(get("/api/v1/auth/session").cookie(provider))
                 .andExpect(jsonPath("$.role").value("PROVIDER"))
-                .andExpect(jsonPath("$.accountType").value("PROVIDER"));
+                .andExpect(jsonPath("$.accountType").value("PROVIDER"))
+                .andExpect(jsonPath("$.availableRoles[0]").value("PATIENT"))
+                .andExpect(jsonPath("$.availableRoles[1]").value("PROVIDER"));
         mockMvc.perform(get("/api/v1/providers/me/patients").cookie(provider)).andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/auth/workspace")
+                .cookie(provider)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"PATIENT\"}"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/patients/me/profile").cookie(provider))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("Provider Applicant"));
+        mockMvc.perform(post("/api/v1/auth/workspace")
+                .cookie(provider)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"PROVIDER\"}"))
+                .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/v1/notifications").param("eventType", "PROVIDER_APPLICATION").cookie(provider))
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Your provider application was approved"));
@@ -382,6 +419,61 @@ class AuthenticationAbuseTests {
         Cookie suspended = signedIn(email, "198.51.111.4");
         mockMvc.perform(get("/api/v1/auth/session").cookie(suspended)).andExpect(jsonPath("$.role").value("PATIENT"));
         apply(suspended, "Dr. Abena Sirleaf").andExpect(status().isConflict());
+    }
+
+    @Test
+    void existingPatientKeepsPatientAccessAndCanSwitchToApprovedProviderWorkspace() throws Exception {
+        String email = verifiedAccount("PATIENT");
+        Cookie applicant = signedIn(email, "198.51.115.1");
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                "/api/v1/patients/me/profile")
+                .cookie(applicant)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                          "fullName":"Patient Example",
+                          "dateOfBirth":"1990-04-12",
+                          "phoneNumber":"+231 770 123 456",
+                          "address":"Monrovia, Liberia"
+                        }
+                        """))
+                .andExpect(status().isOk());
+
+        String applicationId = apply(applicant, "Dr. Patient Example")
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()
+                .replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+        reviewProvider(applicationId, "APPROVED");
+
+        Cookie provider = signedIn(email, "198.51.115.2");
+        mockMvc.perform(get("/api/v1/auth/session").cookie(provider))
+                .andExpect(jsonPath("$.role").value("PROVIDER"))
+                .andExpect(jsonPath("$.availableRoles[0]").value("PATIENT"))
+                .andExpect(jsonPath("$.availableRoles[1]").value("PROVIDER"));
+        mockMvc.perform(get("/api/v1/providers/me/patients").cookie(provider)).andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/auth/workspace")
+                .cookie(provider)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"PATIENT\"}"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/auth/session").cookie(provider))
+                .andExpect(jsonPath("$.role").value("PATIENT"));
+        mockMvc.perform(get("/api/v1/patients/me/profile").cookie(provider))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("Patient Example"));
+        mockMvc.perform(get("/api/v1/providers/me/patients").cookie(provider)).andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/auth/workspace")
+                .cookie(provider)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"PROVIDER\"}"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/auth/session").cookie(provider))
+                .andExpect(jsonPath("$.role").value("PROVIDER"));
     }
 
     @Test

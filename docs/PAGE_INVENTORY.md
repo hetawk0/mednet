@@ -7,9 +7,9 @@ routes. Public-header links ("Find care", "How it works", "For providers", "Help
 the prototype. Routes below are therefore **proposed**, not taken from the design. Workspace routes are
 recorded in code in `web/src/features/workspace/workspaces.ts`, which is the source of truth for navigation.
 
-Scope rule (approved 2026-10-10): every designed screen stays in the roadmap. Where the backend has no
-capability, including payments, which are out of scope per `AGENTS.md`, the screen is built
-**presentation-only** with clearly labelled fictional data and no invented endpoints.
+Scope rule: designed screens may remain in the roadmap when the backend capability is missing, but
+signed-in routes show an explicit unavailable state and no fabricated account data. Fictional fixtures
+are confined to the isolated `/preview` workspaces, clearly labelled and disconnected from real accounts.
 
 Status key: **Designed** = full bespoke screen in reference · **Template** = generic sub-view (header,
 "Current view" list of 3–4 items, privacy card) · **None** = no reference design.
@@ -29,7 +29,7 @@ Status key: **Designed** = full bespoke screen in reference · **Template** = ge
 ### Auth
 | Screen | Reference | Existing code |
 |---|---|---|
-| Sign in, register, verify email, reset password, account | **None** (interpreted, `DESIGN_SYSTEM.md` §13) | ✅ 4A: `app/(auth)/{sign-in,verify,reset,account}` → `features/auth/*` panels on `AuthShell`, `lib/api`; verified against a running API |
+| Sign in, register, verify email, reset password, account | **None** (interpreted, `DESIGN_SYSTEM.md` §13) | ✅ 4A: `app/(auth)/{sign-in,sign-up/provider,verify,reset,account}` → `features/auth/*`; provider applicants verify email, submit name/profession/license reference at `/provider`, and await administrator review. Rejected applicants may resubmit; approval grants provider access on next sign-in. No document upload or independent license verification. |
 
 ### Patient workspace (sidebar: Overview, Find a doctor, Appointments, Messages, Medical information, Payments, Help & support, Public website)
 | Screen | Reference | Proposed route | Existing code | Backend |
@@ -40,8 +40,8 @@ Status key: **Designed** = full bespoke screen in reference · **Template** = ge
 | Text consultation | None | `/patient/appointments/consultation` | ✅ 4C `consultation.tsx` (join on request) | `/appointments/{id}/consultation`, `/consultations/{id}` |
 | Messages | Template | `/patient/messages` | ✅ 4C `messages.tsx` | `/conversations` |
 | Medical information | Template | `/patient/records` | ✅ 4C `records.tsx` (records, laboratory, medications, vitals, sharing) | `/patients/me/records`, `/lab-results`, `/medications`, `/vitals`, `/record-consents` |
-| Payments | Template | `/patient/payments` | ✅ 4C presentation-only (`FictionalDataBadge`) | **none** — presentation-only (payments out of scope) |
-| Help & support | Template | `/patient/help` | ✅ 4C presentation-only, factual topics | none — presentation-only |
+| Payments | Template | `/patient/payments` | ✅ Explicit unavailable state; no fabricated transactions or receipts | **none** — no payment collection or payment records |
+| Help & support | Template | `/patient/help` | ✅ 4C factual guidance | none — guidance only |
 | Profile | None | `/patient/profile` | ✅ 4C `profile-form.tsx` | `/patients/me/profile` |
 
 ### Doctor workspace (sidebar: Overview, Schedule, Appointments, Patients, Clinical work, Messages, Earnings & payouts, Help & support)
@@ -53,17 +53,17 @@ Status key: **Designed** = full bespoke screen in reference · **Template** = ge
 | Patients | Template | `/provider/patients` (+ `/[id]`) | ✅ 4D `patients.tsx` | `/patients/{id}/records` (consent-gated) |
 | Clinical work | Template | `/provider/clinical-work` | ✅ 4D `clinical-work.tsx` (results queue assembled per patient) | records, lab review `PATCH /lab-results/{id}/review` |
 | Messages | Template | `/provider/messages` | ✅ 4D `messages.tsx` (reply only; patients start) | `/conversations` |
-| Earnings & payouts | Template | `/provider/earnings` | ✅ 4D presentation-only (`FictionalDataBadge`) | **none** — presentation-only |
+| Earnings & payouts | Template | `/provider/earnings` | ✅ Explicit unavailable state; no fabricated balances or payouts | **none** — no payment collection or payout records |
 
 ### Operations (role switcher with 9 workspaces; each has a numbered submenu that swaps to a generic list + "Selected record" detail)
 | Workspace | Reference | Backend role | Existing code |
 |---|---|---|---|
-| Laboratory `/laboratory` (Overview, Orders, Specimens, Results, Test catalogue, Pricing & payouts, Audit history; + `/profile`) | Designed | `LABORATORY`: `/partner/service-requests` (list, OPEN→IN_PROGRESS) and `POST …/lab-result` (PENDING_REVIEW). Specimens, catalogue, pricing and audit have no API | ✅ 4F `features/laboratory/` — Specimens/catalogue/pricing/audit presentation-only; Results limited to request statuses (no result read-back API) |
+| Laboratory `/laboratory` (Overview, Orders, Specimens, Results, Test catalogue, Pricing & payouts, Audit history; + `/profile`) | Designed | `LABORATORY`: `/partner/service-requests` (list, OPEN→IN_PROGRESS) and `POST …/lab-result` (PENDING_REVIEW). Specimens, catalogue, pricing and audit have no API | ✅ 4F `features/laboratory/` — unsupported routes show availability messages without sample records; Results limited to request statuses (no result read-back API) |
 | Home care `/home-care` (Overview, Visits, Help and guidance; + `/profile`) | **Not designed** (Phase 5C interpretation of the laboratory layout, `DESIGN_SYSTEM.md` §20) | `HOME_CARE`: `GET /partner/service-requests?type=HOME_CARE`, `PATCH …/{id}/schedule` (once, future, OPEN), `PATCH …/{id}/status` (scheduled OPEN→IN_PROGRESS→RESOLVED) | ✅ 5C `features/home-care/` — all views use the real API |
 | Collection provider `/preview/collection` (Overview, Pickup requests, Assignments, Tracking, Exceptions, Pricing & payouts, History) | Designed | **no role or API** | ✅ 4G presentation-only (`features/preview/`) |
 | Collection agent `/preview/collection-agent` (Today, Assigned pickups, Offline queue, Handoff history), mobile-first | Designed | **no role or API** | ✅ 4G presentation-only |
 | Super administrator `/admin` (Overview, Users and roles, Providers, Verification, Security, Configuration; plus Task queue, Appointments) | Designed | `SUPER_ADMIN`: every admin endpoint incl. account edit/verification/delete | ✅ 4E `features/admin/` — Verification = email verification; Security = audit trail; Configuration read-only |
-| Administrator `/admin` (Overview, Task queue, Onboarding, Appointments, Escalations, Reports) | Designed | `ADMIN`: providers, accounts (create/suspend), requests, service requests, appointments, audit | ✅ 4E `features/admin/` — Escalations presentation-only; Reports = live counts + audit |
+| Administrator `/admin` (Overview, Task queue, Onboarding, Appointments, Escalations, Reports) | Designed | `ADMIN`: providers, accounts (create/suspend), requests, service requests, appointments, audit | ✅ 4E `features/admin/` — Escalations show an unavailable state without sample records; Reports = live counts + audit |
 | Customer support `/preview/support` (Overview, Ticket queue, User lookup, Templates, Escalations, Reports) | Designed | **no role, no ticket API** | ✅ 4G presentation-only |
 | Financial officer `/preview/finance` (Overview, Transactions, Refunds, Reconciliation, Payouts, Reports) | Designed | **no role; payments out of scope** | ✅ 4G presentation-only |
 | Specimen lifecycle `/preview/specimen-lifecycle` (Workflow map, Exception paths, Dependencies) | Designed (reference/explainer) | n/a | ✅ 4G presentation-only, each stage marked with MedNet support |
@@ -101,10 +101,10 @@ it does not need new primitives except where noted.
 | Public homepage | `PublicHeader`, `SectionHeading`, `Card`, `DoctorCard`, `ButtonLink`, `PublicFooter`; hero search uses `SearchInput`/`SelectField` (**needs** date/availability selector, Phase 4B) |
 | Doctor discovery / booking | `FilterBar`, `SelectField`, `DoctorCard`, `Stepper`, `Badge`; date/time selectors (Phase 4B) |
 | Patient overview | `WorkspaceShell`, `WelcomeBand`, `AppointmentSummary`, `ActivityList`/`ActivityRow` ("For you"), `MedicalRecordList`, `Card`, `Alert` (success, "protected"), `StateMessage` |
-| Patient payments (presentation-only) | `Card`, `DescriptionList`, `Badge`, `FictionalDataBadge` |
-| Doctor overview | `WorkspaceShell`, `WelcomeBand`, `MetricGrid`, schedule rows via `ActivityRow` + `AppointmentStatusBadge`, `ActivityList` (clinical attention), `Alert`, `Card`; earnings presentation-only |
+| Patient payments (unavailable) | `ViewBand`, `Alert` |
+| Doctor overview | `WorkspaceShell`, `WelcomeBand`, `MetricGrid`, schedule rows via `ActivityRow` + `AppointmentStatusBadge`, `ActivityList` (clinical attention), `Alert`, `Card`; no fabricated earnings |
 | Template sub-views (patient and doctor) | `WorkspaceShell`, `SectionHeading`, `ActivityList`, `Card`, `Alert` |
-| Laboratory | `MetricGrid`, `FilterBar`, `DataTable`, `PatientSummary`, `StatusTimeline` (horizontal), `Checkbox` (receipt checks), `RestrictedNotice`, `ServiceRequestStatusBadge` / `LabResultStatusBadge` |
+| Laboratory | `MetricGrid`, `FilterBar`, `DataTable`, `PatientSummary`, `StatusTimeline` (supported processing stages), `RestrictedNotice`, `ServiceRequestStatusBadge` / `LabResultStatusBadge` |
 | Collection provider / agent (presentation-only) | `DataTable`, `ActivityList`, `PatientSummary`, `SelectField`, `Stepper`, `StatusTimeline`, `FictionalDataBadge` |
 | Super admin / Administrator | `MetricGrid`, `ActivityList`, `AuditEvent`, `PermissionBoundary`, `ConfirmDialog` (high-impact actions), `DataTable`, `Pagination`, `Menu` |
 | Customer support (presentation-only) | `DataTable`, `ActivityList`, `TextArea`, `Menu` ("Escalate to…"), `RestrictedNotice` |
@@ -134,10 +134,10 @@ will be fixed when the doctor overview is built in Phase 4D.
 |---|---|---|---|
 | Public | home, find care (directory + booking), about, services | — | — |
 | Account access | sign-in, register, verify, reset, account | MedNet API session, verification, and password recovery | — |
-| Patient | overview, find a doctor, appointments, messages, consultation, medical information, profile | help (factual guidance) | payments |
-| Doctor | overview, schedule, appointments, consultation, patients, messages, profile | clinical work (results queue per patient) | earnings & payouts |
-| Super admin / admin | overview, users and roles, providers, verification, security, task queue, onboarding, appointments, reports | configuration (read-only status) | escalations |
-| Laboratory | overview, orders, results, profile | — | specimens, test catalogue, pricing & payouts, audit history |
+| Patient | overview, find a doctor, appointments, messages, consultation, medical information, profile | help (factual guidance) | payments (unavailable; no transaction records) |
+| Doctor | overview, schedule, appointments, consultation, patients, messages, profile | clinical work (results queue per patient) | earnings & payouts (unavailable; no financial records) |
+| Super admin / admin | overview, users and roles, providers, verification, security, task queue, onboarding, appointments, reports | configuration (read-only status) | escalations (unavailable; no sample records) |
+| Laboratory | overview, orders, results, profile | — | specimens, test catalogue, pricing & payouts, audit history (unavailable; no sample records) |
 | Home care (5C) | overview, visits, profile | help (factual guidance) | — |
 | Operations previews | — | — | collection provider, collection agent, support, finance, specimen lifecycle, permissions matrix |
 

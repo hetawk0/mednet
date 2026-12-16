@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 import { Alert } from "@/components/ui/alert";
 import { Menu } from "@/components/ui/menu";
-import { ApiRequestError, getSession, signOut, type Session } from "@/lib/api";
+import { ApiRequestError, getSession, signOut, switchWorkspace, type Session } from "@/lib/api";
 import { providerApi } from "@/features/provider/provider-api";
 import { WORKSPACES, activeNavItemId, homePathForSession } from "@/features/workspace/workspaces";
 import { formatHeaderDate, greeting } from "./format";
@@ -68,6 +68,7 @@ export function PatientWorkspace({ children }: { children: ReactNode }) {
   const [profile, setProfileState] = useState<ProfileState>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [signOutFailed, setSignOutFailed] = useState(false);
+  const [workspaceSwitchFailed, setWorkspaceSwitchFailed] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
   /** Patients who applied to provide care keep the PATIENT role until approval (SecurityConfig). */
   const [hasProviderApplication, setHasProviderApplication] = useState(false);
@@ -145,13 +146,28 @@ export function PatientWorkspace({ children }: { children: ReactNode }) {
     }
   }
 
+  async function openProviderWorkspace() {
+    setWorkspaceSwitchFailed(false);
+    try {
+      await switchWorkspace("PROVIDER");
+      router.replace("/provider");
+    } catch {
+      setWorkspaceSwitchFailed(true);
+    }
+  }
+
   const accountItems = [
     { id: "profile", label: "Your profile", onSelect: () => router.push("/patient/profile") },
-    {
-      id: "provider-application",
-      label: hasProviderApplication ? "Provider application status" : "Apply as a provider",
-      onSelect: () => router.push("/provider"),
-    },
+    ...(access.session.availableRoles?.includes("PROVIDER")
+      ? [{ id: "provider-workspace", label: "Switch to provider workspace", onSelect: () => void openProviderWorkspace() }]
+      : []),
+    ...(!access.session.availableRoles?.includes("PROVIDER")
+      ? [{
+          id: "provider-application",
+          label: hasProviderApplication ? "Provider application status" : "Apply as a provider",
+          onSelect: () => router.push("/provider"),
+        }]
+      : []),
     { id: "sign-out", label: "Sign out", onSelect: () => void endSession() },
   ];
 
@@ -180,6 +196,11 @@ export function PatientWorkspace({ children }: { children: ReactNode }) {
           {signOutFailed ? (
             <Alert tone="critical" live="assertive" title="Sign-out failed">
               Close this browser session and try again.
+            </Alert>
+          ) : null}
+          {workspaceSwitchFailed ? (
+            <Alert tone="critical" live="assertive" title="Workspace could not be changed">
+              Please try again. Your current workspace is still active.
             </Alert>
           ) : null}
           {children}

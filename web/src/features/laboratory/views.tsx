@@ -1,18 +1,15 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { StatusTimeline, type TimelineStep } from "@/components/healthcare/status-timeline";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { FictionalDataBadge } from "@/components/ui/fictional-data-badge";
-import { Checkbox } from "@/components/ui/inputs";
 import { ActivityList, ActivityRow, DescriptionList } from "@/components/ui/lists";
 import { MetricCard, MetricGrid } from "@/components/ui/metric-card";
 import { Pagination } from "@/components/ui/pagination";
 import { StateMessage } from "@/components/ui/state-message";
-import { fictional } from "@/lib/fictional";
 import { ErrorRow, LoadingRows } from "@/features/workspace/states";
 import { OperationsPageHeading, formatOperationsDateTime } from "@/features/workspace/record-layout";
 import { NotificationPreferencesPanel } from "@/features/workspace/notification-preferences";
@@ -228,146 +225,62 @@ function PresentationFrame({
   description,
   unavailable,
   notice,
-  children,
 }: {
   title: string;
   description: string;
   unavailable: string;
   notice: string;
-  children: ReactNode;
 }) {
   return (
     <>
-      <OperationsPageHeading eyebrow={EYEBROW} title={title} description={description} action={<FictionalDataBadge />} />
+      <OperationsPageHeading eyebrow={EYEBROW} title={title} description={description} />
       <Alert tone="info" title={unavailable}>
         {notice}
       </Alert>
-      {children}
     </>
   );
 }
-
-const SPECIMEN_STEPS: TimelineStep[] = [
-  { id: "collected", title: "Specimen collected", state: "locked", stateLabel: "Future", detail: "Identity, label and packaging checks" },
-  { id: "custody", title: "Custody transport", state: "locked", stateLabel: "Future", detail: "Every transfer timestamped" },
-  { id: "receipt", title: "Laboratory receipt", state: "locked", stateLabel: "Future", detail: "Condition accepted or rejected" },
-  { id: "validation", title: "Professional validation", state: "locked", stateLabel: "Future", detail: "Authorized laboratory sign-off" },
-];
 
 export function LaboratorySpecimens() {
   return (
     <PresentationFrame
       title="Specimens"
       unavailable="Specimen tracking is not available in MedNet yet"
-      description="Preview of the approved specimen design. Nothing on this page records a clinical event."
-      notice="Specimen collection, chain of custody, receipt checks and specimen rejection have no backend yet. They are kept here as future requirements; use Orders for real work."
-    >
-      <Card>
-        <CardHeader eyebrow="Future requirement" title="Specimen lifecycle" action={<FictionalDataBadge />} />
-        <div className="mt-5">
-          <StatusTimeline orientation="horizontal" label="Future specimen steps" steps={SPECIMEN_STEPS} />
-        </div>
-      </Card>
-      <Card>
-        <CardHeader eyebrow="Future requirement" title="Specimen receipt checklist" action={<FictionalDataBadge />} />
-        <fieldset disabled className="mt-4">
-          <legend className="sr-only">Specimen receipt checklist (not available)</legend>
-          <Checkbox label="Label and order match" />
-          <Checkbox label="Container and seal intact" />
-          <Checkbox label="Temperature exception recorded" />
-        </fieldset>
-        <p className="mt-3 text-caption text-text-secondary">Disabled: these checks are not stored by MedNet.</p>
-      </Card>
-    </PresentationFrame>
+      description="Use Orders to process laboratory requests assigned to your account."
+      notice="No specimen lifecycle or receipt checks are recorded in MedNet yet."
+    />
   );
 }
-
-const CATALOGUE = fictional([
-  { code: "CBC", name: "Complete blood count", detail: "Whole blood · example" },
-  { code: "GLU", name: "Blood glucose", detail: "Plasma · example" },
-  { code: "LIP", name: "Lipid profile", detail: "Serum · example" },
-]);
 
 export function LaboratoryCatalogue() {
   return (
     <PresentationFrame
       title="Test catalogue"
       unavailable="A test catalogue is not available in MedNet yet"
-      description="Preview of the approved catalogue design."
+      description="Patients enter their requested test in their own words."
       notice="MedNet has no test catalogue. Patients describe the test they need in their own words, and that text is what you see on each order."
-    >
-      <Card>
-        <CardHeader eyebrow="Example data" title="Tests" action={<FictionalDataBadge />} />
-        <div className="mt-4">
-          <ActivityList label="Example tests">
-            {CATALOGUE.data.map((test) => (
-              <ActivityRow key={test.code} marker={test.code} title={test.name} meta={test.detail} />
-            ))}
-          </ActivityList>
-        </div>
-      </Card>
-    </PresentationFrame>
+    />
   );
 }
-
-const PAYOUTS = fictional([
-  { label: "Available balance", value: "USD 0.00", note: "Example only" },
-  { label: "Pending settlement", value: "None", note: "Example only" },
-  { label: "Next payout", value: "Not scheduled", note: "No payouts on MedNet" },
-  { label: "Payout method", value: "None", note: "No payment details are collected" },
-]);
 
 export function LaboratoryPricing() {
   return (
     <PresentationFrame
       title="Pricing and payouts"
       unavailable="Pricing and payouts are not available on MedNet"
-      description="Preview of the approved partner finance design."
-      notice="MedNet does not take payments or make payouts. No amount here relates to a real order."
-    >
-      <Card>
-        <CardHeader eyebrow="Example data" title="Laboratory partner pricing and payouts" action={<FictionalDataBadge />} />
-        <dl className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {PAYOUTS.data.map((item) => (
-            <div key={item.label} className="rounded-sm border border-border p-4">
-              <dt className="text-caption text-text-muted">{item.label}</dt>
-              <dd className="mt-0.5 text-[1.0625rem] font-bold text-green-950">{item.value}</dd>
-              <dd className="text-caption text-text-secondary">{item.note}</dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
-    </PresentationFrame>
+      description="Payment collection and laboratory payouts are not supported."
+      notice="No balances, prices, or payout details are recorded in MedNet."
+    />
   );
 }
-
-const AUDIT = fictional([
-  { time: "09:42", title: "Order started", actor: "Example event" },
-  { time: "10:15", title: "Result submitted for doctor review", actor: "Example event" },
-]);
 
 export function LaboratoryAudit() {
   return (
     <PresentationFrame
       title="Audit history"
       unavailable="Laboratory audit history is not available yet"
-      description="Preview of the approved audit design."
-      notice="MedNet records every laboratory action in its audit trail, but laboratories cannot read it yet. Administrators can."
-    >
-      <Card>
-        <CardHeader eyebrow="Example data" title="Audit history" action={<FictionalDataBadge />} />
-        <ul aria-label="Example audit events" className="mt-4 divide-y divide-line-soft">
-          {AUDIT.data.map((event) => (
-            <li key={event.time} className="grid grid-cols-[3.5rem_1fr] gap-3 py-3">
-              <span className="text-caption font-semibold text-text-secondary tabular-nums">{event.time}</span>
-              <span>
-                <span className="block font-bold text-ink">{event.title}</span>
-                <span className="block text-caption text-text-secondary">{event.actor}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-    </PresentationFrame>
+      description="Laboratory audit history is not available to this account."
+      notice="No audit events are displayed here."
+    />
   );
 }

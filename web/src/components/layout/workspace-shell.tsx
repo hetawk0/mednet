@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import {
   WORKSPACES,
   activeNavItemId,
+  workspaceNavItems,
   type WorkspaceDefinition,
   type WorkspaceId,
   type WorkspaceNavItem,
@@ -57,6 +58,7 @@ export function WorkspaceShell({
 }: WorkspaceShellProps) {
   const pathname = usePathname();
   const workspace = WORKSPACES[workspaceId];
+  const navItems = workspaceNavItems(workspace);
   const activeId = activeNavItemId(workspace, pathname);
 
   return (
@@ -84,7 +86,7 @@ export function WorkspaceShell({
 
         <nav aria-label={workspace.label} className="mt-6 lg:mt-3">
           <NavList
-            items={workspace.items}
+            items={navItems}
             activeId={activeId}
             numbered={workspace.navStyle === "numbered"}
           />
@@ -147,6 +149,7 @@ function MobileWorkspaceNavigation({
   accountItems?: MenuItem[];
 }) {
   const [open, setOpen] = useState(false);
+  const navItems = workspaceNavItems(workspace);
 
   return (
     <>
@@ -163,7 +166,7 @@ function MobileWorkspaceNavigation({
       <Drawer open={open} onClose={() => setOpen(false)} title={workspace.label} side="left">
         <nav aria-label={workspace.label}>
           <NavList
-            items={workspace.items}
+            items={navItems}
             activeId={activeId}
             numbered={false}
             presentation="drawer"

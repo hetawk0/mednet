@@ -71,7 +71,7 @@ public interface LaboratoryResultRepository extends JpaRepository<LaboratoryResu
             left join laboratory_results result
               on result.patient_account_id = patient.id
              and result.status = 'PENDING_REVIEW'
-            where patient.account_type = 'PATIENT'
+            where patient.account_type in ('PATIENT', 'PROVIDER')
             group by patient.id, consent.id
             having consent.id is null
                 or count(distinct case when consent.id is not null then result.id end) > 0
@@ -82,7 +82,7 @@ public interface LaboratoryResultRepository extends JpaRepository<LaboratoryResu
             countQuery = """
                     select count(distinct patient.id)
                     from platform_accounts patient
-                    where patient.account_type = 'PATIENT'
+                    where patient.account_type in ('PATIENT', 'PROVIDER')
                       and exists (
                           select 1 from appointments appointment
                           where appointment.patient_account_id = patient.id

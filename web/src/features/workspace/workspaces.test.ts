@@ -4,6 +4,7 @@ import {
   WORKSPACE_IDS,
   activeNavItemId,
   homePathForRole,
+  workspaceNavItems,
 } from "./workspaces";
 
 describe("workspace registry", () => {
@@ -33,7 +34,19 @@ describe("workspace registry", () => {
     }
   });
 
-  it("marks payment and payout views as presentation-only", () => {
+  it("keeps unavailable real-workspace routes out of navigation while preserving preview menus", () => {
+    expect(workspaceNavItems(WORKSPACES.patient).map((item) => item.label)).not.toContain("Payments");
+    expect(workspaceNavItems(WORKSPACES.doctor).map((item) => item.label)).not.toContain("Earnings & payouts");
+    expect(workspaceNavItems(WORKSPACES.laboratory).map((item) => item.label)).toEqual([
+      "Overview",
+      "Orders",
+      "Results",
+    ]);
+    expect(workspaceNavItems(WORKSPACES.admin).map((item) => item.label)).not.toContain("Escalations");
+    expect(workspaceNavItems(WORKSPACES.finance)).toEqual(WORKSPACES.finance.items);
+  });
+
+  it("marks payment and payout routes as backend-unavailable", () => {
     const paymentItems = WORKSPACE_IDS.flatMap((id) => WORKSPACES[id].items).filter((item) =>
       /payment|payout|earning|refund|reconciliation|transaction/i.test(item.label),
     );
@@ -77,6 +90,10 @@ describe("activeNavItemId", () => {
 
   it("prefers the longest matching section for nested paths", () => {
     expect(activeNavItemId(patient, "/patient/records/42")).toBe("records");
+  });
+
+  it("does not select an unavailable item that is hidden from navigation", () => {
+    expect(activeNavItemId(patient, "/patient/payments")).toBeUndefined();
   });
 
   it("does not match sibling paths that share a prefix", () => {

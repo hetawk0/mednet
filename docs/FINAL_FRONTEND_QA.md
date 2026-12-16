@@ -67,8 +67,8 @@ high-contrast mode; real mobile devices (browser viewports only); Google OAuth; 
 | Doctor dashboard | Designed | Structure matches; real counts and notifications replace unsupported cards (§16.2). Fixed: row title weight, payout value size, 320px row overflow. |
 | Doctor sub-views | Template | Consistent. Fixed: record form overflow at 320px; retry on a failed application load. |
 | Super administrator | Designed | Structure matches; audit trail replaces fictional security events (§17.2). Fixed: audit-event and tile title weight, 320px row overflow. |
-| Administrator | Designed | Structure matches; escalations presentation-only (§17.2). |
-| Laboratory | Designed | Structure matches; unsupported stages shown as unavailable (§18.2). Fixed: table cell alignment, payout values. |
+| Administrator | Designed | Structure matches; escalations show an unavailable state without fabricated records (§17.2). |
+| Laboratory | Designed | Structure matches; unsupported stages shown as unavailable (§18.2). Fixed: table cell alignment. |
 | Home care | None (Phase 5C) | Consistent with the laboratory layout and design system; no defects. |
 | Previews (collection provider and agent, support, finance, specimen lifecycle, permissions matrix) | Designed | Structure matches, clearly labelled fictional data, disabled actions. Fixed: title weights and sizes on six screens. |
 | Not found | None | Branded 404 from the public shell (added this phase). |
@@ -85,7 +85,7 @@ Classification of every visual difference found (details and measurements in `DE
 | Workspace top-bar title is a 22px/600 H1 (reference 23px/400 on dashboards, 16px/700 on operations) | Approved adaptation (§12.3 item 4: H1 stays semibold) |
 | Card kicker 11px (reference 12px dashboards, 10px operations) | Approved adaptation; documentation corrected |
 | Sidebar "Switch workspace" select, top-bar search and inbox buttons absent | Approved functional adaptation (one role per account; no search or inbox API) |
-| Fees, payouts, specimen, catalogue, escalation content | Approved functional adaptation (presentation-only with fictional-data badges, or omitted) |
+| Fees, payouts, specimen, catalogue, escalation content | Unsupported signed-in views show availability messages; no fabricated account records |
 | Reference defects (doctor dashboard overflow at 390px, clipped buttons, short sidebar background, low-contrast wordmark) | Fixed in earlier phases, not reproduced |
 | Pages the reference does not draw (account access, About, Services, home care, profiles, 404) | Missing reference specification; built from the design system |
 | Row, audit, tile and preview title weights; payout value size; lifecycle and principle title sizes; agent card sizes; header links; wordmark; table cell alignment | **Unintended implementation defects — fixed (Low)** |
@@ -146,7 +146,7 @@ suite runs at 390, 820 and 1440px.
 | Protected routes without a session | data-free shell, then "Go to sign in" with a return link (existing specs); no API data rendered server-side |
 | Wrong role | redirected to the role's own workspace before any data request (existing specs, every workspace) |
 | Expired session | protected content removed and sign-in offered, on load and mid-action (existing specs, every workspace) |
-| Unsupported operations | labelled presentation-only or unavailable; preview actions disabled (existing specs) |
+| Unsupported signed-in operations | unavailable state with no sample account data; `/preview` remains isolated and clearly labelled (existing specs) |
 | Status vocabularies | appointment (6), laboratory result (3), service request (4) and provider application (4) badge maps match the backend's database constraints exactly |
 | Failed loads | every workspace shows an alert with **Try again** and no stale data (new sweep states). Fixed: the doctor workspace's application gate said "Reload the page" with no retry (Low) |
 

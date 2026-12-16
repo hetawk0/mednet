@@ -10,13 +10,11 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { FictionalDataBadge } from "@/components/ui/fictional-data-badge";
 import { ActivityList, ActivityRow } from "@/components/ui/lists";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateMessage } from "@/components/ui/state-message";
 import { WelcomeBand } from "@/components/workspace/workspace-sections";
 import { CARE_TIME_ZONE_LABEL, consultationModeLabel } from "@/features/find-care/format";
-import { FICTIONAL_RECEIPTS } from "./fictional";
 import { formatDate, formatDuration, formatShortDate, formatWhen, nextAppointment, plural, recordCategoryLabel } from "./format";
 import { patientApi, type ClinicalRecord, type LabResult, type Notification, type ServiceRequest } from "./patient-api";
 import { usePatient } from "./patient-workspace";
@@ -190,28 +188,10 @@ export function PatientOverview() {
             </Card>
           </div>
           <div className="order-6 min-w-0 lg:order-none">
-            <div className="flex min-w-0 flex-col gap-6">
-              <Card>
-                <CardHeader eyebrow="Payments" title="Latest receipt" action={<FictionalDataBadge />} />
-                <p className="mt-5 text-[1.75rem] leading-9 font-bold text-green-900">{FICTIONAL_RECEIPTS.data[0].amount}</p>
-                <p className="text-caption text-text-secondary">
-                  {FICTIONAL_RECEIPTS.data[0].description} · {FICTIONAL_RECEIPTS.data[0].date}
-                </p>
-                <p className="mt-3 text-caption text-text-secondary">
-                  MedNet does not take payments. This card shows example data from the design.
-                </p>
-                <Link
-                  href="/patient/payments"
-                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-sm font-bold text-green-800 hover:text-action"
-                >
-                  View payment history <ArrowRight aria-hidden size={18} />
-                </Link>
-              </Card>
-              <Alert tone="success" title="Your information is protected">
-                Only people with a role in your care can see your clinical information, and doctors need your permission to
-                read your records.
-              </Alert>
-            </div>
+            <Alert tone="success" title="Your information is protected">
+              Only people with a role in your care can see your clinical information, and doctors need your permission to
+              read your records.
+            </Alert>
           </div>
           <div className="order-5 min-w-0 lg:order-none">
             <UpdatesCard

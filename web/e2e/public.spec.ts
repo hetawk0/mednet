@@ -126,7 +126,7 @@ test.describe("public pages", () => {
   test("publishes the supplied About, contact and provider requirements", async ({ page: p }) => {
     await stubApi(p);
     await p.goto("/about");
-    await expect(p.getByText(/MedNet connects people in Liberia with approved healthcare providers/)).toBeVisible();
+    await expect(p.getByText(/committed to transforming healthcare access in Liberia through technology and innovation/)).toBeVisible();
 
     await p.goto("/contact");
     const main = p.getByRole("main");
@@ -157,6 +157,9 @@ test.describe("public pages", () => {
       "href",
       "/sign-in?redirect=%2Fprovider",
     );
+
+    await p.goto("/sign-in");
+    await expect(p.getByRole("link", { name: "See requirements and apply" })).toHaveAttribute("href", "/for-providers");
   });
 
   test("homepage shows only real specialties, real providers and no fees", async ({ page: p }) => {

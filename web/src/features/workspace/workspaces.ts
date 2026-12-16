@@ -25,12 +25,12 @@ import type { BackendRole } from "@/lib/api";
  * (Phase 5C), which the reference does not design.
  *
  * `backend` records what the Spring Boot API supports today, so screens can show
- * live data, clearly labelled fictional data, or nothing. It never grants access:
+ * live data, an unavailable state, or fictional data under /preview only. It never grants access:
  * the backend authorizes every request independently.
  *
  * - `supported`: endpoints exist for this view.
  * - `partial`:   some endpoints exist; the design goes further.
- * - `none`:      no backend capability (or out of scope, e.g. payments). Presentation-only.
+ * - `none`:      no backend capability; signed-in routes show availability, while /preview may use labelled fixtures.
  */
 export type BackendSupport = "supported" | "partial" | "none";
 
@@ -343,6 +343,11 @@ export const WORKSPACES: Record<WorkspaceId, WorkspaceDefinition> = {
   },
 };
 
+/** Unavailable links stay routable for existing bookmarks but are not advertised in real workspaces. */
+export function workspaceNavItems(workspace: WorkspaceDefinition): WorkspaceNavItem[] {
+  return workspace.preview ? workspace.items : workspace.items.filter((item) => item.backend !== "none");
+}
+
 export const WORKSPACE_IDS = Object.keys(WORKSPACES) as WorkspaceId[];
 
 export function isWorkspaceId(value: string): value is WorkspaceId {
@@ -388,9 +393,11 @@ export function activeNavItemId(
   workspace: WorkspaceDefinition,
   pathname: string,
 ): string | undefined {
-  const candidates = [...workspace.items, ...(workspace.footerItems ?? [])]
+  const candidates = [...workspaceNavItems(workspace), ...(workspace.footerItems ?? [])]
     .filter((item) => item.href !== "/")
-    .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
+    .filter((item) => pathname === item.href || (
+      item.href !== workspace.basePath && pathname.startsWith(`${item.href}/`)
+    ))
     .sort((a, b) => b.href.length - a.href.length);
   return candidates[0]?.id;
 }

@@ -45,7 +45,7 @@ const views = [
   { path: "/provider/patients/pat-evelyn", title: "Patient", ready: "The patient has not allowed you to see their records" },
   { path: "/provider/clinical-work", title: "Clinical work", ready: "Records not shared with you" },
   { path: "/provider/messages?conversation=conv-1", title: "Messages", ready: "Can I take the medicine with food?" },
-  { path: "/provider/earnings", title: "Earnings & payouts", ready: "Earnings and payouts are not available on MedNet" },
+  { path: "/provider/earnings", title: "Earnings & payouts", ready: "No earnings or payout data" },
   { path: "/provider/help", title: "Help & support", ready: "Open times and requests" },
   { path: "/provider/profile", title: "Your profile", ready: "Credential reference you submitted" },
 ];
@@ -64,14 +64,22 @@ test.describe("doctor workspace", () => {
     });
   }
 
-  test("overview uses real data, labels the earnings card, and never says verified", async ({ page }) => {
+  test("overview uses real data without fabricated earnings or verification claims", async ({ page }) => {
     await stubProviderApi(page);
     await page.goto("/provider");
     await expect(page.getByRole("link", { name: /Requests to answer/ })).toContainText("2");
     await expect(page.getByRole("list", { name: "Today’s schedule" })).toContainText("James Brown");
-    await expect(page.locator("section", { hasText: "Provider financial summary" }).getByText("Fictional data")).toBeVisible();
+    await expect(page.getByText("Provider financial summary")).toHaveCount(0);
+    await expect(page.getByText("Fictional data")).toHaveCount(0);
+    await expect(page.getByText(/USD|\$\d/)).toHaveCount(0);
     await expect(page.getByText(/verified/i)).toHaveCount(0);
     await expect(page.getByText(/video/i)).toHaveCount(0);
+  });
+
+  test("does not advertise earnings in provider navigation", async ({ page }) => {
+    await stubProviderApi(page);
+    await page.goto("/provider");
+    await expect(page.getByRole("navigation", { name: "Doctor workspace" }).getByRole("link", { name: "Earnings & payouts" })).toHaveCount(0);
   });
 
   test("confirm and decline requests", async ({ page }) => {

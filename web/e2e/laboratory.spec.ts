@@ -58,7 +58,7 @@ test.describe("laboratory workspace", () => {
     });
   }
 
-  test("overview counts come from the assigned orders, and presentation pages are labelled", async ({ page }) => {
+  test("overview counts come from assigned orders and unsupported pages show no sample data", async ({ page }) => {
     await stubLaboratoryApi(page);
     await page.goto("/laboratory");
     for (const [value, label] of [["1", "Not started"], ["1", "Processing"], ["1", "Released"], ["1", "Cancelled"]]) {
@@ -67,10 +67,23 @@ test.describe("laboratory workspace", () => {
     }
     for (const path of ["/laboratory/specimens", "/laboratory/test-catalogue", "/laboratory/pricing-payouts", "/laboratory/audit-history"]) {
       await page.goto(path);
-      await expect(page.getByText("Fictional data").first()).toBeVisible();
+      await expect(page.getByText("Fictional data")).toHaveCount(0);
+      await expect(page.getByText(/USD|\$\d/)).toHaveCount(0);
     }
     await page.goto("/laboratory/specimens");
-    for (const box of await page.getByRole("checkbox").all()) await expect(box).toBeDisabled();
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+  });
+
+  test("navigation only advertises laboratory capabilities currently supported", async ({ page }) => {
+    await stubLaboratoryApi(page);
+    await page.goto("/laboratory");
+    const navigation = page.getByRole("navigation", { name: "Laboratory workspace" });
+    for (const label of ["Specimens", "Test catalogue", "Pricing & payouts", "Audit history"]) {
+      await expect(navigation.getByRole("link", { name: label })).toHaveCount(0);
+    }
+    for (const label of ["Overview", "Orders", "Results"]) {
+      await expect(navigation.getByRole("link", { name: label })).toBeVisible();
+    }
   });
 
   test("starting an order asks first and sends one request with CSRF", async ({ page }) => {
