@@ -263,6 +263,10 @@ export async function stubAdminApi(page: Page, options: AdminStubOptions = {}): 
       return route.fulfill(json(target));
     }
 
+    if (/^\/providers\/app-weah\/availability$/.test(path)) {
+      const slot = { id: "slot-weah", startsAt: iso(48), endsAt: iso(49), consultationMode: "TEXT" };
+      return route.fulfill(json({ content: [slot], totalElements: 1, totalPages: 1, number: 0, size: 100 }));
+    }
     if (path === "/admin/appointments") {
       return route.fulfill(json({ content: appointments, totalElements: appointments.length, totalPages: appointments.length ? 1 : 0, number: 0, size: 25 }));
     }

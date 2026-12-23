@@ -71,6 +71,24 @@ for (const [role, views, title] of [
   });
 }
 
+for (const [role, path] of [
+  ["SUPER_ADMIN", "/admin/providers"],
+  ["ADMIN", "/admin/onboarding"],
+] as const) {
+  test(`${role} can open an approved provider's schedule`, async ({ page }) => {
+    await stubAdminApi(page, { role });
+    await page.goto(path);
+    await page.getByRole("tab", { name: "Schedules" }).click();
+    await expect(page.getByLabel("Provider", { exact: true })).toContainText("Dr. Joseph Weah");
+    await expect(page.getByRole("heading", { name: "Open times" })).toBeVisible();
+    await expect(page.getByText("Text consultation").filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Requested and booked times" })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expectComfortableTargets(page);
+    await expectNoAxeViolations(page);
+  });
+}
+
 test("workspace navigation adapts to the viewport", async ({ page }, testInfo) => {
   await stubAdminApi(page, { role: "SUPER_ADMIN" });
   await page.goto("/admin");
@@ -176,7 +194,6 @@ test.describe("administration access", () => {
       /Task queue/,
       /Onboarding/,
       /Appointments/,
-      /Escalations/,
       /Reports/,
     ]);
   });

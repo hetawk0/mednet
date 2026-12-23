@@ -10,6 +10,7 @@ import { AccountsPanel } from "./accounts";
 import { AdminPageHeading } from "./frame";
 import { AdminAppointments, AuditTrail, ConfigurationView, ReportsView } from "./operations";
 import { ProviderApplicationsPanel } from "./providers";
+import { ProviderSchedulesPanel } from "./schedules";
 import { TaskQueue } from "./tasks";
 
 const isAccountType = (value: string | undefined) => !!value && (ACCOUNT_TYPES as readonly string[]).includes(value);
@@ -37,9 +38,15 @@ export function ProvidersView() {
     <>
       <AdminPageHeading
         title="Providers"
-        description="Review provider applications. Approval is an administrative decision; MedNet does not independently verify credentials."
+        description="Review provider applications and see approved providers' schedules. Approval is an administrative decision; MedNet does not independently verify credentials."
       />
-      <ProviderApplicationsPanel />
+      <Tabs
+        label="Providers"
+        items={[
+          { id: "applications", label: "Applications", content: <ProviderApplicationsPanel /> },
+          { id: "schedules", label: "Schedules", content: <ProviderSchedulesPanel /> },
+        ]}
+      />
     </>
   );
 }
@@ -133,6 +140,7 @@ export function OnboardingView({ tab }: { tab?: string }) {
         defaultTab={tab === "accounts" ? "accounts" : "providers"}
         items={[
           { id: "providers", label: "Provider applications", content: <ProviderApplicationsPanel /> },
+          { id: "schedules", label: "Schedules", content: <ProviderSchedulesPanel /> },
           { id: "accounts", label: "Accounts", content: <AccountsPanel /> },
         ]}
       />
