@@ -159,6 +159,9 @@ export const ADMIN_LIMITS = {
   passwordMax: 72,
 } as const;
 
+export type ScheduleSlot = { id: string; startsAt: string; endsAt: string; consultationMode: string; status: string };
+export type ProviderSchedule = { id: string; displayName: string; specialty: string; slots: ScheduleSlot[] };
+
 type Signal = AbortSignal | undefined;
 const id = encodeURIComponent;
 
@@ -176,6 +179,9 @@ export const adminApi = {
       query: { page, size, status: filters.status || undefined, search: filters.search?.trim() || undefined },
       signal,
     }),
+  /** Approved providers with their times from the last 90 days onward (`AdminWorkflowService.providerSchedules`). */
+  schedules: (search: string, page: number, size: number, signal?: Signal) =>
+    apiRequest<Page<ProviderSchedule>>("/admin/schedules", { query: { page, size, search: search.trim() || undefined }, signal }),
   createProvider: (body: { displayName: string; email: string; specialty: string; credentialReference: string }) =>
     apiRequest<AdminProviderApplication>("/admin/providers", { method: "POST", body }),
   reviewProvider: (applicationId: string, status: "APPROVED" | "REJECTED" | "SUSPENDED") =>

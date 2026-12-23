@@ -1587,6 +1587,28 @@ class MedNetApplicationTests {
         }
         mockMvc.perform(get("/api/v1/partner/lab-results"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/admin/schedules").with(user(ADMIN_EMAIL).roles("SUPER_ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].slots").isArray())
+                .andExpect(jsonPath("$.content[0].email").doesNotExist());
+        for (var outsider : java.util.List.of(user(patientEmail).roles("PATIENT"), user(providerEmail).roles("PROVIDER"))) {
+            mockMvc.perform(get("/api/v1/admin/schedules").with(outsider)).andExpect(status().isForbidden());
+        }
+        // A laboratory reads its own history (its order updates and result), never another account's.
+        mockMvc.perform(get("/api/v1/partner/audit").param("size", "100")
+                .with(user("lab-staff@mednet.test").roles("LABORATORY")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].resourceId",
+                        org.hamcrest.Matchers.hasItems(labRequestId, firstResultId)));
+        mockMvc.perform(get("/api/v1/partner/audit").param("size", "100")
+                .with(user("other-lab@mednet.test").roles("LABORATORY")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].resourceId", org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.hasItem(firstResultId))));
+        mockMvc.perform(get("/api/v1/partner/audit").with(user(patientEmail).roles("PATIENT")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/partner/audit"))
+                .andExpect(status().isUnauthorized());
         // There is no way for a laboratory to change a review decision through this resource.
         mockMvc.perform(patch("/api/v1/partner/lab-results")
                 .with(user("lab-staff@mednet.test").roles("LABORATORY"))

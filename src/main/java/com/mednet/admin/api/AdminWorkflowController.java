@@ -23,6 +23,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.servlet.http.HttpServletRequest;
 
 import com.mednet.admin.app.AdminWorkflowService;
+import com.mednet.admin.app.AdminWorkflowService.ProviderSchedule;
 import com.mednet.admin.app.SystemDataResetService;
 import com.mednet.admin.app.SystemDataResetService.ResetPreview;
 import com.mednet.admin.app.SystemDataResetService.ResetResult;
@@ -67,6 +68,14 @@ public class AdminWorkflowController {
     private static String currentSessionId(HttpServletRequest request) {
         var session = request.getSession(false);
         return session == null ? null : session.getId();
+    }
+
+    @GetMapping("/schedules")
+    public Page<ProviderSchedule> schedules(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) @Size(max = 120) String search) {
+        return service.providerSchedules(search, page, size);
     }
 
     @GetMapping("/appointments")

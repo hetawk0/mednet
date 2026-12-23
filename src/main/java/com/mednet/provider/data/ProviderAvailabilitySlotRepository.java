@@ -21,6 +21,10 @@ public interface ProviderAvailabilitySlotRepository extends JpaRepository<Provid
 
     boolean existsByProviderApplicationId(String providerApplicationId);
 
+    /** Every provider's times on one page of the administrator schedule, in one query. */
+    List<ProviderAvailabilitySlotEntity> findByProviderApplicationIdInAndStatusNotAndStartsAtAfterOrderByStartsAtAsc(
+            java.util.Collection<String> providerApplicationIds, String excludedStatus, Instant startsAt);
+
     boolean existsByProviderApplicationIdAndStatusNotAndStartsAtLessThanAndEndsAtGreaterThan(
             String providerApplicationId, String excludedStatus, Instant endsAt, Instant startsAt);
 

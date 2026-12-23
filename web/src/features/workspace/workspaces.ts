@@ -193,7 +193,7 @@ export const WORKSPACES: Record<WorkspaceId, WorkspaceDefinition> = {
       ["results", "Results", "partial"],
       ["test-catalogue", "Test catalogue", "none"],
       ["pricing-payouts", "Pricing & payouts", "none"],
-      ["audit-history", "Audit history", "none"],
+      ["audit-history", "Audit history", "supported"],
     ]),
   },
   // Not in the approved reference (no home-care design); laid out like the laboratory workspace (Phase 5C).

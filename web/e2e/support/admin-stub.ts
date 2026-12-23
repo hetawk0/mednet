@@ -263,9 +263,15 @@ export async function stubAdminApi(page: Page, options: AdminStubOptions = {}): 
       return route.fulfill(json(target));
     }
 
-    if (/^\/providers\/app-weah\/availability$/.test(path)) {
-      const slot = { id: "slot-weah", startsAt: iso(48), endsAt: iso(49), consultationMode: "TEXT" };
-      return route.fulfill(json({ content: [slot], totalElements: 1, totalPages: 1, number: 0, size: 100 }));
+    if (path === "/admin/schedules") {
+      const slot = (id: string, at: number, status: string) => ({ id, startsAt: iso(at), endsAt: iso(at + 0.5), consultationMode: "TEXT", status });
+      const all = [
+        { id: "app-weah", displayName: "Dr. Joseph Weah", specialty: "Paediatrics", slots: [slot("s-past", -200, "RESERVED"), slot("s-open", 48, "OPEN"), slot("s-held", 72, "RESERVED")] },
+        { id: "app-kamau", displayName: "Dr. Grace Kamau", specialty: "General Practice", slots: [slot("s-old", -300, "OPEN")] },
+      ];
+      const q = (url.searchParams.get("search") ?? "").toLowerCase();
+      const found = all.filter((p) => !q || `${p.displayName} ${p.specialty}`.toLowerCase().includes(q));
+      return route.fulfill(json({ content: found, totalElements: found.length, totalPages: found.length ? 1 : 0, number: 0, size: 10 }));
     }
     if (path === "/admin/appointments") {
       return route.fulfill(json({ content: appointments, totalElements: appointments.length, totalPages: appointments.length ? 1 : 0, number: 0, size: 25 }));

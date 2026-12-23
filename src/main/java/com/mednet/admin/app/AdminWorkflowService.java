@@ -1,6 +1,11 @@
 package com.mednet.admin.app;
 
 import java.util.List;
+import com.mednet.provider.data.ProviderAvailabilitySlotRepository;
+import java.util.stream.Collectors;
+import java.util.Map;
+import java.time.Instant;
+import java.time.Duration;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -57,6 +62,7 @@ public class AdminWorkflowService {
     private static final Set<String> REQUEST_TYPES = Set.of("APPOINTMENT", "HOME_CARE", "LABORATORY");
     private static final Set<String> REQUEST_STATUSES = Set.of("OPEN", "IN_PROGRESS", "RESOLVED", "CANCELLED");
 
+    private final ProviderAvailabilitySlotRepository slots;
     private final ProviderApplicationRepository providers;
     private final PlatformAccountRepository accounts;
     private final ServiceRequestRepository requests;
@@ -76,6 +82,7 @@ public class AdminWorkflowService {
 
     public AdminWorkflowService(
             ProviderApplicationRepository providers,
+            ProviderAvailabilitySlotRepository slots,
             PlatformAccountRepository accounts,
             ServiceRequestRepository requests,
             AdminAuditEventRepository auditEvents,
@@ -92,6 +99,7 @@ public class AdminWorkflowService {
             AccountSessions sessions,
             @Value("${mednet.admin.email:}") String configuredAdminEmail) {
         this.providers = providers;
+        this.slots = slots;
         this.accounts = accounts;
         this.requests = requests;
         this.auditEvents = auditEvents;
@@ -128,6 +136,36 @@ public class AdminWorkflowService {
         }
         return providers.searchApplications(filter == null ? "" : filter, term.isEmpty() ? "" : "%" + term + "%", pageRequest(page, size))
                 .map(AdminWorkflowService::toModel);
+    }
+
+    /**
+     * Approved providers with their times from the last 90 days onward, closed times left out. No patient
+     * information: a time is only open or reserved.
+     */
+    @Transactional(readOnly = true)
+    public Page<ProviderSchedule> providerSchedules(String search, int page, int size) {
+        Page<ProviderApplication> approved = providersPage("APPROVED", search, page, size);
+        Map<String, List<ScheduleSlot>> byProvider = slots
+                .findByProviderApplicationIdInAndStatusNotAndStartsAtAfterOrderByStartsAtAsc(
+                        approved.getContent().stream().map(ProviderApplication::id).toList(),
+                        "CLOSED",
+                        Instant.now().minus(Duration.ofDays(90)))
+                .stream()
+                .collect(Collectors.groupingBy(
+                        slot -> slot.getProviderApplicationId(),
+                        Collectors.mapping(
+                                slot -> new ScheduleSlot(slot.getId(), slot.getStartsAt(), slot.getEndsAt(),
+                                        slot.getConsultationMode(), slot.getStatus()),
+                                Collectors.toList())));
+        return approved.map(provider -> new ProviderSchedule(
+                provider.id(), provider.displayName(), provider.specialty(),
+                byProvider.getOrDefault(provider.id(), List.of())));
+    }
+
+    public record ProviderSchedule(String id, String displayName, String specialty, List<ScheduleSlot> slots) {
+    }
+
+    public record ScheduleSlot(String id, Instant startsAt, Instant endsAt, String consultationMode, String status) {
     }
 
     @Transactional

@@ -80,6 +80,10 @@ export async function stubLaboratoryApi(page: Page, options: LaboratoryStubOptio
     }
     if (path.startsWith("/partner") && (options.role ?? "LABORATORY") !== "LABORATORY") return route.fulfill(problem(403, "Partner account access is not allowed"));
 
+    if (path === "/partner/audit") {
+      const event = { id: "ev-lab-1", action: "laboratory_result.submitted", resourceType: "laboratory_result", resourceId: "7a1b2c3d-0000-4000-8000-000000000001", createdAt: new Date().toISOString() };
+      return route.fulfill(json({ content: [event], totalElements: 1, totalPages: 1, number: 0, size: 20 }));
+    }
     if (path === "/partner/lab-results") {
       if ((options.role ?? "LABORATORY") !== "LABORATORY") return route.fulfill(problem(403, "Laboratory staff access is not allowed"));
       const status = url.searchParams.get("status");

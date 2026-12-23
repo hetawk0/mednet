@@ -41,9 +41,14 @@ export type SubmittedResult = {
 /** `LaboratoryResultController.SubmitResultRequest`. */
 export const LAB_LIMITS = { resultSummary: 9700 } as const;
 
+/** `LaboratoryResultService.LaboratoryAuditEvent`: this account's own actions only. */
+export type LabAuditEvent = { id: string; action: string; resourceType: string; resourceId: string; createdAt: string };
+
 const id = encodeURIComponent;
 
 export const labApi = {
+  auditPage: (page: number, size: number, signal?: AbortSignal) =>
+    apiRequest<Page<LabAuditEvent>>("/partner/audit", { query: { page, size }, signal }),
   requests: (signal?: AbortSignal) => apiRequest<LabRequest[]>("/partner/service-requests", { query: { type: "LABORATORY" }, signal }),
   requestsPage: (
     { status, search, page, size }: { status?: string; search?: string; page: number; size: number },

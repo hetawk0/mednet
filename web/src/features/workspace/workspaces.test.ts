@@ -41,6 +41,7 @@ describe("workspace registry", () => {
       "Overview",
       "Orders",
       "Results",
+      "Audit history",
     ]);
     expect(workspaceNavItems(WORKSPACES.admin).map((item) => item.label)).not.toContain("Escalations");
     expect(workspaceNavItems(WORKSPACES.finance)).toEqual(WORKSPACES.finance.items);

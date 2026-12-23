@@ -287,6 +287,25 @@ public class LaboratoryResultService {
                         HttpStatus.FORBIDDEN, "Laboratory staff access is not allowed"));
     }
 
+    /** Only events this laboratory account caused itself, never anyone else's. */
+    @Transactional(readOnly = true)
+    public Page<LaboratoryAuditEvent> partnerAudit(String labEmail, int page, int size) {
+        requireLaboratoryStaff(labEmail);
+        if (page < 0 || size < 1 || size > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Page must be 0 or more and size 1 to 100");
+        }
+        return auditEvents.findByActorEmailAndResourceTypeInOrderByCreatedAtDesc(
+                        labEmail.trim().toLowerCase(Locale.ROOT),
+                        java.util.List.of("laboratory_result", "service_request"),
+                        org.springframework.data.domain.PageRequest.of(page, size))
+                .map(event -> new LaboratoryAuditEvent(event.getId(), event.getAction(), event.getResourceType(),
+                        event.getResourceId(), event.getCreatedAt()));
+    }
+
+    public record LaboratoryAuditEvent(
+            String id, String action, String resourceType, String resourceId, java.time.Instant createdAt) {
+    }
+
     private void audit(String actorEmail, String action, String resourceId) {
         auditEvents.save(new AdminAuditEventEntity(
                 UUID.randomUUID().toString(),

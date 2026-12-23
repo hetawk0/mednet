@@ -6,6 +6,8 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
+import { DataTable, type DataColumn } from "@/components/ui/data-table";
+import { auditActionLabel } from "@/features/admin/permissions";
 import { ActivityList, ActivityRow, DescriptionList } from "@/components/ui/lists";
 import { MetricCard, MetricGrid } from "@/components/ui/metric-card";
 import { Pagination } from "@/components/ui/pagination";
@@ -14,7 +16,7 @@ import { ErrorRow, LoadingRows } from "@/features/workspace/states";
 import { OperationsPageHeading, formatOperationsDateTime } from "@/features/workspace/record-layout";
 import { NotificationPreferencesPanel } from "@/features/workspace/notification-preferences";
 import { useResource } from "@/features/workspace/use-resource";
-import { labApi } from "./lab-api";
+import { labApi, type LabAuditEvent } from "./lab-api";
 import { useLaboratory } from "./laboratory-workspace";
 import { OrderQueue } from "./orders";
 import { countRequests, labReference, labResultReview } from "./status";
@@ -275,12 +277,32 @@ export function LaboratoryPricing() {
 }
 
 export function LaboratoryAudit() {
+  const [page, setPage] = useState(0);
+  const { resource, reload } = useResource((signal) => labApi.auditPage(page, 20, signal), String(page));
+  const columns: DataColumn<LabAuditEvent>[] = [
+    { id: "when", header: "When (Liberia time)", cell: (event) => <time dateTime={event.createdAt}>{formatOperationsDateTime(event.createdAt)}</time> },
+    { id: "action", header: "Action", primary: true, cell: (event) => auditActionLabel(event.action) },
+    { id: "record", header: "Record", cell: (event) => `${event.resourceType.replaceAll("_", " ")} ${event.resourceId.slice(0, 8).toUpperCase()}` },
+  ];
+
   return (
-    <PresentationFrame
-      title="Audit history"
-      unavailable="Laboratory audit history is not available yet"
-      description="Laboratory audit history is not available to this account."
-      notice="No audit events are displayed here."
-    />
+    <>
+      <OperationsPageHeading eyebrow={EYEBROW} title="Audit history" description="What this laboratory account has done in MedNet, newest first." />
+      <Card className="flex flex-col gap-5">
+        <CardHeader eyebrow="Your actions" title="Recorded events" />
+        {resource.state === "loading" ? (
+          <LoadingRows label="Loading your history" />
+        ) : resource.state === "error" ? (
+          <ErrorRow title="Your history could not be loaded" status={resource.status} onRetry={reload} />
+        ) : resource.data.content.length === 0 ? (
+          <StateMessage kind="empty" title="No actions recorded yet" />
+        ) : (
+          <>
+            <DataTable caption="Recorded events" columns={columns} rows={resource.data.content} rowKey={(event) => event.id} />
+            <Pagination page={resource.data.number + 1} totalPages={resource.data.totalPages} onPageChange={(next) => setPage(next - 1)} label="Audit history pages" />
+          </>
+        )}
+      </Card>
+    </>
   );
 }

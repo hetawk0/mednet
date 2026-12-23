@@ -38,7 +38,7 @@ const views = [
   { path: "/laboratory/specimens", ready: "Specimen tracking is not available in MedNet yet" },
   { path: "/laboratory/test-catalogue", ready: "A test catalogue is not available in MedNet yet" },
   { path: "/laboratory/pricing-payouts", ready: "Pricing and payouts are not available on MedNet" },
-  { path: "/laboratory/audit-history", ready: "Laboratory audit history is not available yet" },
+  { path: "/laboratory/audit-history", ready: "Recorded events" },
   { path: "/laboratory/profile", ready: "What this account can do" },
 ];
 
@@ -65,7 +65,7 @@ test.describe("laboratory workspace", () => {
       await expect(page.locator("main").getByText(label, { exact: true }).first()).toBeVisible();
       await expect(page.locator("main p").filter({ hasText: new RegExp(`^${value}\\s*${label}$`) }).first()).toBeVisible();
     }
-    for (const path of ["/laboratory/specimens", "/laboratory/test-catalogue", "/laboratory/pricing-payouts", "/laboratory/audit-history"]) {
+    for (const path of ["/laboratory/specimens", "/laboratory/test-catalogue", "/laboratory/pricing-payouts"]) {
       await page.goto(path);
       await expect(page.getByText("Fictional data")).toHaveCount(0);
       await expect(page.getByText(/USD|\$\d/)).toHaveCount(0);
@@ -78,10 +78,10 @@ test.describe("laboratory workspace", () => {
     await stubLaboratoryApi(page);
     await page.goto("/laboratory");
     const navigation = page.getByRole("navigation", { name: "Laboratory workspace" });
-    for (const label of ["Specimens", "Test catalogue", "Pricing & payouts", "Audit history"]) {
+    for (const label of ["Specimens", "Test catalogue", "Pricing & payouts"]) {
       await expect(navigation.getByRole("link", { name: label })).toHaveCount(0);
     }
-    for (const label of ["Overview", "Orders", "Results"]) {
+    for (const label of ["Overview", "Orders", "Results", "Audit history"]) {
       await expect(navigation.getByRole("link", { name: label })).toBeVisible();
     }
   });

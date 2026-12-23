@@ -12,6 +12,9 @@ import org.springframework.data.repository.query.Param;
 public interface AdminAuditEventRepository extends JpaRepository<AdminAuditEventEntity, String> {
     List<AdminAuditEventEntity> findTop100ByOrderByCreatedAtDesc();
 
+    Page<AdminAuditEventEntity> findByActorEmailAndResourceTypeInOrderByCreatedAtDesc(
+            String actorEmail, Collection<String> resourceTypes, Pageable pageable);
+
     Page<AdminAuditEventEntity> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
     /**

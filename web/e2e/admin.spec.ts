@@ -79,10 +79,13 @@ for (const [role, path] of [
     await stubAdminApi(page, { role });
     await page.goto(path);
     await page.getByRole("tab", { name: "Schedules" }).click();
-    await expect(page.getByLabel("Provider", { exact: true })).toContainText("Dr. Joseph Weah");
-    await expect(page.getByRole("heading", { name: "Open times" })).toBeVisible();
-    await expect(page.getByText("Text consultation").filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Requested and booked times" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Dr. Joseph Weah" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Dr. Grace Kamau" })).toBeVisible();
+    await expect(page.getByText("No upcoming times")).toBeVisible();
+    await page.getByRole("button", { name: "Show past times of Dr. Grace Kamau" }).click();
+    await expect(page.getByRole("list", { name: "Past times of Dr. Grace Kamau" })).toBeVisible();
+    await page.getByLabel("Search providers").fill("paed");
+    await expect(page.getByRole("heading", { name: "Dr. Grace Kamau" })).toHaveCount(0);
     await expectNoHorizontalScroll(page);
     await expectComfortableTargets(page);
     await expectNoAxeViolations(page);
