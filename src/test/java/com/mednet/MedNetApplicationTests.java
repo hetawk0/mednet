@@ -192,6 +192,31 @@ class MedNetApplicationTests {
     private LaboratoryResultRepository labResults;
 
     @Test
+    void demoProviderTimesAreAddedOnceAndOnlyForTheDemoAccounts() throws Exception {
+        String sql = new String(getClass().getResourceAsStream("/db/migration/V23__demo_provider_times.sql")
+                .readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        String demoId = "60000000-0000-4000-8000-000000000001";
+        jdbcTemplate.update("insert into provider_applications (id, display_name, email, specialty, "
+                + "credential_reference, status, created_at) values (?, 'Dr Demo', "
+                + "'grace.provider@demo.mednet.invalid', 'General Practice', 'DEMO-1', 'APPROVED', CURRENT_TIMESTAMP)",
+                demoId);
+        try {
+            for (int run = 0; run < 2; run++) {
+                for (String statement : sql.replaceAll("(?m)^--.*$", "").split(";")) {
+                    if (!statement.isBlank()) {
+                        jdbcTemplate.execute(statement);
+                    }
+                }
+            }
+            org.junit.jupiter.api.Assertions.assertEquals(18, jdbcTemplate.queryForObject(
+                    "select count(*) from provider_availability_slots where id like '71000000-%'", Integer.class));
+        } finally {
+            jdbcTemplate.update("delete from provider_availability_slots where provider_application_id = ?", demoId);
+            jdbcTemplate.update("delete from provider_applications where id = ?", demoId);
+        }
+    }
+
+    @Test
     void healthEndpointReportsApplicationUp() throws Exception {
         assertThat(healthEndpoint.health().getStatus()).isEqualTo(Status.UP);
         HttpResponse<String> response = HttpClient.newHttpClient().send(
