@@ -139,24 +139,34 @@ public class AdminWorkflowService {
     }
 
     /**
-     * Approved providers with their times from the last 90 days onward, closed times left out. No patient
-     * information: a time is only open or reserved.
+     * Approved providers with their times from the last 90 days onward, closed times left out. A reserved
+     * time names the patient holding it; no reason, note or record is included. Recorded in the audit trail.
      */
-    @Transactional(readOnly = true)
-    public Page<ProviderSchedule> providerSchedules(String search, int page, int size) {
+    @Transactional
+    public Page<ProviderSchedule> providerSchedules(String actor, String search, int page, int size) {
         Page<ProviderApplication> approved = providersPage("APPROVED", search, page, size);
-        Map<String, List<ScheduleSlot>> byProvider = slots
-                .findByProviderApplicationIdInAndStatusNotAndStartsAtAfterOrderByStartsAtAsc(
-                        approved.getContent().stream().map(ProviderApplication::id).toList(),
-                        "CLOSED",
-                        Instant.now().minus(Duration.ofDays(90)))
+        var found = slots.findByProviderApplicationIdInAndStatusNotAndStartsAtAfterOrderByStartsAtAsc(
+                approved.getContent().stream().map(ProviderApplication::id).toList(),
+                "CLOSED",
+                Instant.now().minus(Duration.ofDays(90)));
+        Map<String, String> holders = appointments
+                .findByAvailabilitySlotIdIn(found.stream().map(slot -> slot.getId()).toList())
                 .stream()
+                .filter(appointment -> !Set.of("CANCELLED", "DECLINED").contains(appointment.getStatus()))
+                .collect(Collectors.toMap(
+                        appointment -> appointment.getAvailabilitySlotId(),
+                        appointment -> patientProfiles.findFirstByAccountId(appointment.getPatientAccountId())
+                                .map(profile -> profile.getFullName()).orElse(""),
+                        (first, second) -> first));
+        Map<String, List<ScheduleSlot>> byProvider = found.stream()
                 .collect(Collectors.groupingBy(
                         slot -> slot.getProviderApplicationId(),
                         Collectors.mapping(
                                 slot -> new ScheduleSlot(slot.getId(), slot.getStartsAt(), slot.getEndsAt(),
-                                        slot.getConsultationMode(), slot.getStatus()),
+                                        slot.getConsultationMode(), slot.getStatus(),
+                                        "OPEN".equals(slot.getStatus()) ? null : holders.get(slot.getId())),
                                 Collectors.toList())));
+        audit(actor, "appointment.admin_list_accessed", "appointment", "admin_list");
         return approved.map(provider -> new ProviderSchedule(
                 provider.id(), provider.displayName(), provider.specialty(),
                 byProvider.getOrDefault(provider.id(), List.of())));
@@ -165,7 +175,8 @@ public class AdminWorkflowService {
     public record ProviderSchedule(String id, String displayName, String specialty, List<ScheduleSlot> slots) {
     }
 
-    public record ScheduleSlot(String id, Instant startsAt, Instant endsAt, String consultationMode, String status) {
+    public record ScheduleSlot(
+            String id, Instant startsAt, Instant endsAt, String consultationMode, String status, String patientName) {
     }
 
     @Transactional

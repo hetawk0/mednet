@@ -22,8 +22,8 @@ import { formatAdminDateTime } from "./frame";
 import { MODULE_LABELS, auditActionLabel, auditActionsMatchingLabel, moduleStatus, shortReference } from "./permissions";
 
 /**
- * `GET /admin/appointments`: identifiers, status, mode and times only. The API returns no names,
- * reasons or notes, so administrators coordinate without clinical context.
+ * `GET /admin/appointments`: who is meeting whom, status, mode and times. The API returns no reasons or
+ * notes, so administrators coordinate without clinical context.
  */
 export function AdminAppointments() {
   const [size, setSize] = useState(25);
@@ -35,8 +35,8 @@ export function AdminAppointments() {
     { id: "when", header: "Starts (Liberia time)", cell: (row) => formatAdminDateTime(row.startsAt) },
     { id: "mode", header: "Mode", cell: (row) => consultationModeLabel(row.consultationMode) },
     { id: "status", header: "Status", cell: (row) => <AppointmentStatusBadge status={row.status} /> },
-    { id: "patient", header: "Patient ref.", cell: (row) => <code className="font-mono">{shortReference(row.patientAccountId)}</code> },
-    { id: "provider", header: "Provider ref.", cell: (row) => <code className="font-mono">{shortReference(row.providerApplicationId)}</code> },
+    { id: "patient", header: "Patient", cell: (row) => row.patientName || shortReference(row.patientAccountId) },
+    { id: "provider", header: "Provider", cell: (row) => row.providerName || shortReference(row.providerApplicationId) },
     { id: "requested", header: "Requested", cell: (row) => formatAdminDateTime(row.createdAt) },
   ];
 
@@ -44,13 +44,13 @@ export function AdminAppointments() {
     <Card className="flex flex-col gap-5">
       <CardHeader eyebrow="Appointments and services" title="All appointments" />
       <p className="text-caption text-text-secondary">
-        Newest requests first. References are shortened internal identifiers; names, reasons and consultation content are not
-        available to administrators. Opening this list is recorded in the audit trail.
+        Newest requests first. Reasons for visits and consultation content are not available to administrators. Opening this
+        list is recorded in the audit trail.
       </p>
       <div className="flex justify-end">
         <CsvExportButton
           filename="mednet-appointments"
-          headers={["Reference", "Starts (Liberia time)", "Mode", "Status", "Patient ref.", "Provider ref.", "Requested"]}
+          headers={["Reference", "Starts (Liberia time)", "Mode", "Status", "Patient", "Provider", "Requested"]}
           disabled={resource.state !== "ready"}
           loadRows={async () =>
             (await exportAllAppointments()).map((row) => [
@@ -58,8 +58,8 @@ export function AdminAppointments() {
               formatAdminDateTime(row.startsAt),
               consultationModeLabel(row.consultationMode),
               row.status,
-              shortReference(row.patientAccountId),
-              shortReference(row.providerApplicationId),
+              row.patientName || shortReference(row.patientAccountId),
+              row.providerName || shortReference(row.providerApplicationId),
               formatAdminDateTime(row.createdAt),
             ])
           }

@@ -16,6 +16,9 @@ import jakarta.persistence.LockModeType;
 import com.mednet.provider.data.ProviderAvailabilitySlotEntity;
 
 public interface AppointmentRepository extends JpaRepository<AppointmentEntity, String> {
+    /** The appointments holding any of these times, for the administrator schedule. */
+    java.util.List<AppointmentEntity> findByAvailabilitySlotIdIn(java.util.Collection<String> availabilitySlotIds);
+
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select appointment from AppointmentEntity appointment where appointment.id = :id")

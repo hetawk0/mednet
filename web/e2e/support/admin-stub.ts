@@ -74,7 +74,7 @@ export async function stubAdminApi(page: Page, options: AdminStubOptions = {}): 
   const appointments = options.empty
     ? []
     : [
-        { id: "9a8b7c6d-0000-4000-8000-000000000001", patientAccountId: "acc-james", providerApplicationId: "app-weah", status: "CONFIRMED", consultationMode: "TEXT", startsAt: iso(30), endsAt: iso(30.5), createdAt: iso(-20), updatedAt: iso(-10) },
+        { id: "9a8b7c6d-0000-4000-8000-000000000001", patientAccountId: "acc-james", providerApplicationId: "app-weah", patientName: "James Brown", providerName: "Dr. Joseph Weah", status: "CONFIRMED", consultationMode: "TEXT", startsAt: iso(30), endsAt: iso(30.5), createdAt: iso(-20), updatedAt: iso(-10) },
       ];
   const audit = options.empty
     ? []

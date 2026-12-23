@@ -669,8 +669,11 @@ class MedNetApplicationTests {
                 .filter(row -> appointmentId.equals(row.get("id").asText()))
                 .findFirst()
                 .orElseThrow();
-        assertThat(adminAppointment.has("patientName")).isFalse();
-        assertThat(adminAppointment.has("providerName")).isFalse();
+        // Administrators see who is meeting whom, and still nothing clinical.
+        assertThat(adminAppointment.get("patientName").asText()).isEqualTo("Appointment Patient");
+        assertThat(adminAppointment.has("providerName")).isTrue();
+        assertThat(adminAppointment.has("reason")).isFalse();
+        assertThat(adminAppointment.has("notes")).isFalse();
         assertThat(adminAppointment.has("status")).isTrue();
 
         assertThat(appointments.findById(appointmentId).orElseThrow().getStatus()).isEqualTo("CANCELLED");

@@ -137,6 +137,10 @@ public class AppointmentService {
                             appointment.getId(),
                             appointment.getPatientAccountId(),
                             appointment.getProviderApplicationId(),
+                            patientProfiles.findFirstByAccountId(appointment.getPatientAccountId())
+                                    .map(PatientProfileEntity::getFullName).orElse(null),
+                            providers.findById(appointment.getProviderApplicationId())
+                                    .map(provider -> provider.getDisplayName()).orElse(null),
                             appointment.getStatus(),
                             slot.getConsultationMode(),
                             slot.getStartsAt(),
@@ -435,6 +439,8 @@ public class AppointmentService {
             String id,
             String patientAccountId,
             String providerApplicationId,
+            String patientName,
+            String providerName,
             String status,
             String consultationMode,
             Instant startsAt,

@@ -74,8 +74,9 @@ public class AdminWorkflowController {
     public Page<ProviderSchedule> schedules(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) @Size(max = 120) String search) {
-        return service.providerSchedules(search, page, size);
+            @RequestParam(required = false) @Size(max = 120) String search,
+            Authentication actor) {
+        return service.providerSchedules(actorEmail(actor), search, page, size);
     }
 
     @GetMapping("/appointments")

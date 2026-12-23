@@ -143,7 +143,7 @@ function SlotDays({ slots, label, past = false }: { slots: ScheduleSlot[]; label
                 }`}
               >
                 {formatTimeRange(slot.startsAt, slot.endsAt)} · {slot.consultationMode === "IN_PERSON" ? "In person" : "Text"}
-                {slot.status === "OPEN" ? "" : " · Reserved"}
+                {slot.status === "OPEN" ? "" : ` · ${slot.patientName || "Reserved"}`}
               </span>
             ))}
           </span>

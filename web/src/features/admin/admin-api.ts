@@ -80,6 +80,8 @@ export type AdminAppointment = {
   id: string;
   patientAccountId: string;
   providerApplicationId: string;
+  patientName?: string | null;
+  providerName?: string | null;
   status: string;
   consultationMode: string;
   startsAt: string;
@@ -159,7 +161,7 @@ export const ADMIN_LIMITS = {
   passwordMax: 72,
 } as const;
 
-export type ScheduleSlot = { id: string; startsAt: string; endsAt: string; consultationMode: string; status: string };
+export type ScheduleSlot = { id: string; startsAt: string; endsAt: string; consultationMode: string; status: string; patientName?: string | null };
 export type ProviderSchedule = { id: string; displayName: string; specialty: string; slots: ScheduleSlot[] };
 
 type Signal = AbortSignal | undefined;
