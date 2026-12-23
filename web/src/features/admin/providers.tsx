@@ -38,11 +38,12 @@ export function ProviderApplicationsPanel({ initialStatus = "PENDING" }: { initi
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<{ tone: "success" | "critical"; text: string } | null>(null);
   const needle = useDebouncedValue(query.trim());
-  const [page, setPage] = usePageFor(JSON.stringify([status, needle]));
+  const [size, setSize] = useState(LIST_PAGE_SIZE);
+  const [page, setPage] = usePageFor(JSON.stringify([status, needle, size]));
   // Search, status and paging run on the server across every application (Phase 5D; was the latest 100).
   const { resource, reload, replace } = useResource(
-    (signal) => adminApi.providersPage({ status, search: needle }, page, LIST_PAGE_SIZE, signal),
-    JSON.stringify([status, needle, page]),
+    (signal) => adminApi.providersPage({ status, search: needle }, page, size, signal),
+    JSON.stringify([status, needle, page, size]),
   );
 
   const rows = resource.state === "ready" ? resource.data.content : [];
@@ -138,6 +139,9 @@ export function ProviderApplicationsPanel({ initialStatus = "PENDING" }: { initi
                 totalPages={resource.data.totalPages}
                 onPageChange={(next) => setPage(next - 1)}
                 label="Application pages"
+                pageSize={size}
+                onPageSizeChange={setSize}
+                totalItems={resource.data.totalElements}
               />
             ) : null}
           </ListCard>

@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
+import { Pagination } from "@/components/ui/pagination";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { RadioGroup, SelectField, TextInput } from "@/components/ui/inputs";
 import { StateMessage } from "@/components/ui/state-message";
@@ -67,6 +68,13 @@ export function ProviderSchedule() {
   }
 
   const open = slots.resource.state === "ready" ? slots.resource.data.content : [];
+  const days = groupByDay(open);
+  const [daysPerPage, setDaysPerPage] = useState(7);
+  const [requestedDayPage, setRequestedDayPage] = useState(1);
+  // Closing the last time on a page must not leave the view on an empty page.
+  const dayPage = Math.min(requestedDayPage, Math.max(1, Math.ceil(days.length / daysPerPage)));
+  const [heldPage, setHeldPage] = useState(1);
+  const [heldPerPage, setHeldPerPage] = useState(10);
   const reserved =
     booked.resource.state === "ready"
       ? booked.resource.data.content
@@ -102,33 +110,51 @@ export function ProviderSchedule() {
             ) : slots.resource.state === "error" ? (
               <ErrorRow title="Your open times could not be loaded." onRetry={slots.reload} status={slots.resource.status} />
             ) : open.length ? (
-              <div className="flex flex-col gap-5 pt-4">
-                {groupByDay(open).map((group) => (
-                  <section key={group.day} aria-label={formatDayHeading(group.slots[0].startsAt)}>
-                    <h3 className="text-data font-semibold text-ink">{formatDayHeading(group.slots[0].startsAt)}</h3>
-                    <ul className="mt-2 divide-y divide-line-soft rounded-sm border border-border">
-                      {group.slots.map((slot) => (
-                        <li key={slot.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-                          <CalendarClock aria-hidden size={18} strokeWidth={1.8} className="text-green-800" />
-                          <span className="min-w-0 flex-1 text-data text-ink">
-                            {formatTimeRange(slot.startsAt, slot.endsAt)} · {consultationModeLabel(slot.consultationMode)}
-                          </span>
-                          <Button
-                            variant="tertiary"
-                            size="sm"
-                            aria-label={`Close ${formatSlot(slot.startsAt, slot.endsAt)}`}
-                            onClick={() => {
-                              setNotice(null);
-                              setClosing(slot);
-                            }}
-                          >
-                            Close
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
+              <div className="flex flex-col gap-3 pt-2">
+                <ul className="divide-y divide-line-soft">
+                  {days.slice((dayPage - 1) * daysPerPage, dayPage * daysPerPage).map((group) => (
+                    <li key={group.day}>
+                      <section aria-label={formatDayHeading(group.slots[0].startsAt)} className="grid gap-2 py-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-start">
+                        <h3 className="text-data font-semibold text-ink sm:pt-2">{formatDayHeading(group.slots[0].startsAt)}</h3>
+                        <ul className="flex flex-wrap gap-2">
+                          {group.slots.map((slot) => (
+                            <li key={slot.id} className="flex w-full items-center gap-2 rounded-sm border border-border py-0.5 pr-1 pl-3 sm:w-auto">
+                              <CalendarClock aria-hidden size={16} strokeWidth={1.8} className="text-green-800" />
+                              <span className="min-w-0 flex-1 text-data text-ink tabular-nums">
+                                {formatTimeRange(slot.startsAt, slot.endsAt)} · {consultationModeLabel(slot.consultationMode)}
+                              </span>
+                              <Button
+                                variant="tertiary"
+                                size="sm"
+                                className="shrink-0 whitespace-nowrap"
+                                aria-label={`Close ${formatSlot(slot.startsAt, slot.endsAt)}`}
+                                onClick={() => {
+                                  setNotice(null);
+                                  setClosing(slot);
+                                }}
+                              >
+                                Close
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    </li>
+                  ))}
+                </ul>
+                <Pagination
+                  page={dayPage}
+                  totalPages={Math.ceil(days.length / daysPerPage)}
+                  onPageChange={setRequestedDayPage}
+                  label="Open time pages"
+                  pageSize={daysPerPage}
+                  onPageSizeChange={(size) => {
+                    setDaysPerPage(size);
+                    setRequestedDayPage(1);
+                  }}
+                  totalItems={days.length}
+                  pageSizes={[7, 14, 30]}
+                />
                 {slots.resource.data.totalElements > open.length ? (
                   <p className="text-caption text-text-secondary">Showing your next {open.length} open times.</p>
                 ) : null}
@@ -156,7 +182,7 @@ export function ProviderSchedule() {
               <ErrorRow title="Reserved times could not be loaded." onRetry={booked.reload} status={booked.resource.status} />
             ) : reserved.length ? (
               <ul aria-label="Reserved times" className="divide-y divide-line-soft">
-                {reserved.map((appointment) => (
+                {reserved.slice((heldPage - 1) * heldPerPage, heldPage * heldPerPage).map((appointment) => (
                   <li key={appointment.id} className="flex flex-wrap items-center gap-3 py-3">
                     <Lock aria-hidden size={18} strokeWidth={1.8} className="text-text-secondary" />
                     <span className="min-w-0 flex-1 text-data text-ink">
@@ -171,6 +197,20 @@ export function ProviderSchedule() {
             ) : (
               <StateMessage kind="empty" layout="inline" className="mt-4" title="No reserved times." />
             )}
+            {reserved.length ? (
+              <Pagination
+                page={heldPage}
+                totalPages={Math.ceil(reserved.length / heldPerPage)}
+                onPageChange={setHeldPage}
+                label="Reserved time pages"
+                pageSize={heldPerPage}
+                onPageSizeChange={(size) => {
+                  setHeldPerPage(size);
+                  setHeldPage(1);
+                }}
+                totalItems={reserved.length}
+              />
+            ) : null}
           </div>
         </Card>
       </ViewColumns>

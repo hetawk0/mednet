@@ -26,9 +26,9 @@ import { MODULE_LABELS, auditActionLabel, auditActionsMatchingLabel, moduleStatu
  * reasons or notes, so administrators coordinate without clinical context.
  */
 export function AdminAppointments() {
-  const [page, setPage] = useState(0);
-  const size = 25;
-  const { resource, reload } = useResource((signal) => adminApi.appointments(page, size, signal), String(page));
+  const [size, setSize] = useState(25);
+  const [page, setPage] = usePageFor(String(size));
+  const { resource, reload } = useResource((signal) => adminApi.appointments(page, size, signal), `${page}-${size}`);
 
   const columns: DataColumn<AdminAppointment>[] = [
     { id: "ref", header: "Reference", primary: true, cell: (row) => <code className="font-mono">APT-{shortReference(row.id)}</code> },
@@ -79,7 +79,7 @@ export function AdminAppointments() {
       )}
       {resource.state === "ready" ? (
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <Pagination page={resource.data.number + 1} totalPages={resource.data.totalPages} onPageChange={(next) => setPage(next - 1)} label="Appointment pages" />
+          <Pagination page={resource.data.number + 1} totalPages={resource.data.totalPages} onPageChange={(next) => setPage(next - 1)} label="Appointment pages" pageSize={size} onPageSizeChange={setSize} totalItems={resource.data.totalElements} />
           <p className="text-caption text-text-secondary">{resource.data.totalElements} appointments</p>
         </div>
       ) : null}
@@ -97,10 +97,11 @@ export function AuditTrail({ title = "Audit trail" }: { title?: string }) {
   const [query, setQuery] = useState("");
   const [resourceType, setResourceType] = useState("");
   const search = useDebouncedValue(query.trim());
-  const [page, setPage] = usePageFor(JSON.stringify([search, resourceType]));
+  const [auditSize, setAuditSize] = useState(AUDIT_PAGE_SIZE);
+  const [page, setPage] = usePageFor(JSON.stringify([search, resourceType, auditSize]));
   const { resource, reload } = useResource(
-    (signal) => adminApi.auditPage(page, AUDIT_PAGE_SIZE, { search, resourceType, labelActions: auditActionsMatchingLabel(search) }, signal),
-    JSON.stringify([page, search, resourceType]),
+    (signal) => adminApi.auditPage(page, auditSize, { search, resourceType, labelActions: auditActionsMatchingLabel(search) }, signal),
+    JSON.stringify([page, search, resourceType, auditSize]),
   );
   const types = useResource((signal) => adminApi.auditResourceTypes(signal), "audit-types");
 
@@ -160,7 +161,7 @@ export function AuditTrail({ title = "Audit trail" }: { title?: string }) {
       )}
       {resource.state === "ready" && resource.data.totalElements > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Pagination page={resource.data.number + 1} totalPages={resource.data.totalPages} onPageChange={(next) => setPage(next - 1)} label="Audit trail pages" />
+          <Pagination page={resource.data.number + 1} totalPages={resource.data.totalPages} onPageChange={(next) => setPage(next - 1)} label="Audit trail pages" pageSize={auditSize} onPageSizeChange={setAuditSize} totalItems={resource.data.totalElements} />
           <p className="text-caption text-text-secondary">{`${resource.data.totalElements} ${filtering ? "matching events" : "events"}`}</p>
         </div>
       ) : null}

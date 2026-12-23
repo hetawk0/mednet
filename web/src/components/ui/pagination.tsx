@@ -26,13 +26,49 @@ export function Pagination({
   totalPages,
   onPageChange,
   label = "Pagination",
+  pageSize,
+  onPageSizeChange,
+  totalItems,
+  pageSizes = [10, 25, 50],
 }: {
   /** 1-based current page. */
   page: number;
   totalPages: number;
   onPageChange: (page: number) => void;
   label?: string;
+  /** With all three: a "Showing x–y of z" line and a rows-per-page choice. */
+  pageSize?: number;
+  onPageSizeChange?: (size: number) => void;
+  totalItems?: number;
+  pageSizes?: number[];
 }) {
+  if (pageSize !== undefined && onPageSizeChange && totalItems !== undefined) {
+    // Nothing to choose while every row fits the smallest page.
+    if (totalItems <= Math.min(...pageSizes)) return null;
+    const first = (page - 1) * pageSize + 1;
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-caption text-text-secondary">
+          Showing {first}–{Math.min(totalItems, page * pageSize)} of {totalItems}
+        </p>
+        <Pagination page={page} totalPages={totalPages} onPageChange={onPageChange} label={label} />
+        <label className="flex items-center gap-2 text-caption text-text-secondary">
+          Per page
+          <select
+            className="min-h-11 rounded-sm border border-control-border bg-surface px-2 text-data text-ink"
+            value={pageSize}
+            onChange={(event) => onPageSizeChange(Number(event.target.value))}
+          >
+            {pageSizes.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    );
+  }
   if (totalPages <= 1) return null;
   const item =
     "inline-flex min-h-10 min-w-10 items-center justify-center rounded-sm border px-2 text-data font-semibold aria-disabled:cursor-not-allowed aria-disabled:opacity-[0.42]";

@@ -19,7 +19,6 @@ import { ErrorRow, LoadingRows } from "@/features/workspace/states";
 import { useResource } from "@/features/workspace/use-resource";
 import { adminApi, type ProviderSchedule, type ScheduleSlot } from "./admin-api";
 
-const PAGE_SIZE = 10;
 const PREVIEW = 6;
 
 /**
@@ -29,10 +28,11 @@ const PREVIEW = 6;
 export function ProviderSchedulesPanel() {
   const [query, setQuery] = useState("");
   const search = useDebouncedValue(query.trim());
-  const [page, setPage] = usePageFor(search);
+  const [size, setSize] = useState(10);
+  const [page, setPage] = usePageFor(`${search}-${size}`);
   const { resource, reload } = useResource(
-    (signal) => adminApi.schedules(search, page, PAGE_SIZE, signal),
-    JSON.stringify([search, page]),
+    (signal) => adminApi.schedules(search, page, size, signal),
+    JSON.stringify([search, page, size]),
   );
 
   return (
@@ -51,7 +51,7 @@ export function ProviderSchedulesPanel() {
           <p aria-live="polite" className="text-caption text-text-secondary">
             {resource.data.totalElements} {resource.data.totalElements === 1 ? "provider" : "providers"} · times in {CARE_TIME_ZONE_LABEL}
           </p>
-          <div className="grid items-start gap-4 xl:grid-cols-2">
+          <div className="grid items-start gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))]">
             {resource.data.content.map((provider) => (
               <ScheduleCard key={provider.id} provider={provider} />
             ))}
@@ -61,6 +61,10 @@ export function ProviderSchedulesPanel() {
             totalPages={resource.data.totalPages}
             onPageChange={(next) => setPage(next - 1)}
             label="Schedule pages"
+            pageSize={size}
+            onPageSizeChange={setSize}
+            totalItems={resource.data.totalElements}
+            pageSizes={[10, 20, 50]}
           />
         </>
       )}

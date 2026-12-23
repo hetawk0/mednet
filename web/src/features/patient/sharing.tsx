@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
+import { Pagination } from "@/components/ui/pagination";
 import { StateMessage } from "@/components/ui/state-message";
 import { loadCareTeam, type CareTeamMember } from "./care-team";
 import { formatDate } from "./format";
@@ -25,6 +26,8 @@ export function RecordSharingPanel() {
   const { resource, reload, replace } = useResource((signal) => loadCareTeam(signal));
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
   const [notice, setNotice] = useState<{ tone: "success" | "critical"; text: string } | null>(null);
 
   const consentFor = (providerId: string): RecordConsent | undefined =>
@@ -68,7 +71,7 @@ export function RecordSharingPanel() {
           <ErrorRow title="Your sharing settings could not be loaded." onRetry={reload} status={resource.status} />
         ) : resource.data.team.length ? (
           <ul aria-label="Your doctors" className="divide-y divide-line-soft">
-            {resource.data.team.map((member) => {
+            {resource.data.team.slice((page - 1) * perPage, page * perPage).map((member) => {
               const consent = consentFor(member.providerId);
               const granted = consent?.status === "GRANTED";
               return (
@@ -115,6 +118,20 @@ export function RecordSharingPanel() {
           />
         )}
       </div>
+      {resource.state === "ready" ? (
+        <Pagination
+          page={page}
+          totalPages={Math.ceil(resource.data.team.length / perPage)}
+          onPageChange={setPage}
+          label="Doctor pages"
+          pageSize={perPage}
+          onPageSizeChange={(size) => {
+            setPerPage(size);
+            setPage(1);
+          }}
+          totalItems={resource.data.team.length}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={pending !== null}

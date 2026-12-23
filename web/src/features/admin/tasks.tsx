@@ -80,12 +80,13 @@ function PatientRequestQueue({ type }: { type: "HOME_CARE" | "LABORATORY" }) {
   const [status, setStatus] = useState("open");
   const [notice, setNotice] = useState<Notice>(null);
   const meta = PATIENT_TYPE[type];
-  const [page, setPage] = usePageFor(status);
+  const [size, setSize] = useState(LIST_PAGE_SIZE);
+  const [page, setPage] = usePageFor(`${status}-${size}`);
   // Status filter and paging run on the server across every request (Phase 5D; was the latest 100).
   const statuses = status === "open" ? ["OPEN", "IN_PROGRESS"] : status ? [status] : [];
   const { resource, reload, replace } = useResource(
-    (signal) => adminApi.serviceRequestsPage(type, statuses, page, LIST_PAGE_SIZE, signal),
-    JSON.stringify([type, status, page]),
+    (signal) => adminApi.serviceRequestsPage(type, statuses, page, size, signal),
+    JSON.stringify([type, status, page, size]),
   );
 
   const rows = resource.state === "ready" ? resource.data.content : [];
@@ -160,6 +161,9 @@ function PatientRequestQueue({ type }: { type: "HOME_CARE" | "LABORATORY" }) {
                 totalPages={resource.data.totalPages}
                 onPageChange={(next) => setPage(next - 1)}
                 label={`${meta.noun} pages`}
+                pageSize={size}
+                onPageSizeChange={setSize}
+                totalItems={resource.data.totalElements}
               />
             ) : null}
           </ListCard>
@@ -328,8 +332,9 @@ function PatientRequestRecord({
 
 /** Admin-entered operational references (legacy "Requests"): no clinical details. */
 function OperationalReferences() {
-  const [page, setPage] = useState(0);
-  const { resource, reload, replace } = useResource((signal) => adminApi.requestsPage(page, LIST_PAGE_SIZE, signal), `operational-${page}`);
+  const [size, setSize] = useState(LIST_PAGE_SIZE);
+  const [page, setPage] = usePageFor(String(size));
+  const { resource, reload, replace } = useResource((signal) => adminApi.requestsPage(page, size, signal), `operational-${page}-${size}`);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
@@ -410,6 +415,9 @@ function OperationalReferences() {
                 totalPages={resource.data.totalPages}
                 onPageChange={(next) => setPage(next - 1)}
                 label="Operational reference pages"
+                pageSize={size}
+                onPageSizeChange={setSize}
+                totalItems={resource.data.totalElements}
               />
             ) : null}
           </ListCard>

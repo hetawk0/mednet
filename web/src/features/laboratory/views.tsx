@@ -16,6 +16,7 @@ import { ErrorRow, LoadingRows } from "@/features/workspace/states";
 import { OperationsPageHeading, formatOperationsDateTime } from "@/features/workspace/record-layout";
 import { NotificationPreferencesPanel } from "@/features/workspace/notification-preferences";
 import { useResource } from "@/features/workspace/use-resource";
+import { usePageFor } from "@/features/workspace/paging";
 import { labApi, type LabAuditEvent } from "./lab-api";
 import { useLaboratory } from "./laboratory-workspace";
 import { OrderQueue } from "./orders";
@@ -277,8 +278,9 @@ export function LaboratoryPricing() {
 }
 
 export function LaboratoryAudit() {
-  const [page, setPage] = useState(0);
-  const { resource, reload } = useResource((signal) => labApi.auditPage(page, 20, signal), String(page));
+  const [size, setSize] = useState(10);
+  const [page, setPage] = usePageFor(String(size));
+  const { resource, reload } = useResource((signal) => labApi.auditPage(page, size, signal), `${page}-${size}`);
   const columns: DataColumn<LabAuditEvent>[] = [
     { id: "when", header: "When (Liberia time)", cell: (event) => <time dateTime={event.createdAt}>{formatOperationsDateTime(event.createdAt)}</time> },
     { id: "action", header: "Action", primary: true, cell: (event) => auditActionLabel(event.action) },
@@ -299,7 +301,7 @@ export function LaboratoryAudit() {
         ) : (
           <>
             <DataTable caption="Recorded events" columns={columns} rows={resource.data.content} rowKey={(event) => event.id} />
-            <Pagination page={resource.data.number + 1} totalPages={resource.data.totalPages} onPageChange={(next) => setPage(next - 1)} label="Audit history pages" />
+            <Pagination page={resource.data.number + 1} totalPages={resource.data.totalPages} onPageChange={(next) => setPage(next - 1)} label="Audit history pages" pageSize={size} onPageSizeChange={setSize} totalItems={resource.data.totalElements} />
           </>
         )}
       </Card>
