@@ -9,6 +9,11 @@ const sourceSans = Source_Sans_3({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://mednetlib.com"),
+  // "./" makes every page canonical to its own address.
+  alternates: { canonical: "./" },
+  openGraph: { type: "website", siteName: "MedNet", url: "./" },
+  twitter: { card: "summary_large_image" },
   title: {
     default: "MedNet | Providers, appointments, and health information",
     template: "%s | MedNet",
