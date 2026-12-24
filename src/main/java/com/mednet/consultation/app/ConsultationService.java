@@ -117,7 +117,7 @@ public class ConsultationService {
                         PageRequest.of(
                                 Math.max(page, 0),
                                 Math.min(Math.max(size, 1), 100),
-                                Sort.by(Sort.Direction.ASC, "createdAt")))
+                                Sort.by(Sort.Direction.ASC, "createdAt", "id")))
                 .map(ConsultationService::messageDetails);
         audit(email, "consultation.messages_accessed", session.getId());
         return result;

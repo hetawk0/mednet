@@ -1,5 +1,5 @@
 import type { Page, Request } from "@playwright/test";
-import { pageOf, preferencesStub } from "./paging";
+import { appointmentViewOf, pageOf, preferencesStub } from "./paging";
 
 /**
  * In-browser stand-in for the provider APIs (shapes from the Spring records). Real integration is
@@ -175,7 +175,10 @@ export async function stubProviderApi(page: Page, options: ProviderStubOptions =
       return route.fulfill({ status: 204 });
     }
 
-    if (path === "/appointments") return route.fulfill(json(page0(appointments)));
+    if (path === "/appointments") {
+      const url = new URL(route.request().url());
+      return route.fulfill(json(url.searchParams.has("view") ? appointmentViewOf(appointments, url, "provider") : page0(appointments)));
+    }
     const apptMatch = path.match(/^\/appointments\/([^/]+)$/);
     if (apptMatch) {
       const item = appointments.find((a) => a.id === apptMatch[1]);

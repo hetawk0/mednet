@@ -181,8 +181,8 @@ public class PatientServiceRequestService {
         }
         audit(actorEmail, "service_request.queue_accessed", type);
         Page<PatientServiceRequestEntity> rows = statusFilter.isEmpty()
-                ? requests.findByRequestTypeOrderByCreatedAtDesc(type, PageRequest.of(page, size))
-                : requests.findByRequestTypeAndStatusInOrderByCreatedAtDesc(type, statusFilter, PageRequest.of(page, size));
+                ? requests.findByRequestTypeOrderByCreatedAtDesc(type, PageRequest.of(page, size, REQUEST_ORDER))
+                : requests.findByRequestTypeAndStatusInOrderByCreatedAtDesc(type, statusFilter, PageRequest.of(page, size, REQUEST_ORDER));
         Map<String, String> publicIds = accounts.findAllById(rows.stream()
                         .map(PatientServiceRequestEntity::getAssignedStaffAccountId)
                         .filter(Objects::nonNull)

@@ -16,6 +16,7 @@ import { CARE_TIME_ZONE, careDay, consultationModeLabel } from "@/features/find-
 import { formatHeaderDate, formatShortDate, formatWhen, plural } from "@/features/patient/format";
 import type { Appointment, Notification } from "@/features/patient/patient-api";
 import { ErrorRow } from "@/features/workspace/states";
+import { fetchAllPages } from "@/features/workspace/fetch-all";
 import { actionError, useResource, type Resource } from "@/features/workspace/use-resource";
 import { needsResponse } from "./appointments";
 import { loadReviewQueue, patientLabel } from "./clinical-work";
@@ -35,14 +36,18 @@ export function todaysSchedule(appointments: Appointment[], now = new Date()) {
 export function ProviderOverview() {
   const provider = useApprovedProvider();
   const [now] = useState(() => new Date());
-  const appointments = useResource((signal) => providerApi.appointments(0, 100, signal));
+  const appointments = useResource(async (signal) => {
+    const view = (name: "today" | "requests") => fetchAllPages((page, size) => providerApi.appointmentView(name, page, size, signal));
+    const [todays, waiting] = await Promise.all([view("today"), view("requests")]);
+    return { todays, waiting };
+  });
   const openSlots = useResource((signal) => providerApi.openSlots(provider.id, 0, 1, signal), provider.id);
   const review = useResource((signal) => loadReviewQueue(signal, 0, 4), "review-overview");
   const notifications = useResource((signal) => providerApi.notifications(0, 5, signal));
 
-  const list = appointments.resource.state === "ready" ? appointments.resource.data.content : [];
-  const { today, active, remaining } = todaysSchedule(list, now);
-  const requests = list.filter(needsResponse).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const loaded = appointments.resource.state === "ready" ? appointments.resource.data : null;
+  const { today, active, remaining } = todaysSchedule(loaded?.todays ?? [], now);
+  const requests = loaded?.waiting ?? [];
   const resultsToReview =
     review.resource.state === "ready" ? review.resource.data.totalPendingResults : null;
   const unread = notifications.resource.state === "ready" ? notifications.resource.data.content.filter((n) => !n.readAt).length : null;

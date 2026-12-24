@@ -140,7 +140,7 @@ public class MessageService {
                         PageRequest.of(
                                 page,
                                 size,
-                                Sort.by(Sort.Direction.ASC, "createdAt")))
+                                Sort.by(Sort.Direction.ASC, "createdAt", "id")))
                 .map(MessageService::messageDetails);
     }
 

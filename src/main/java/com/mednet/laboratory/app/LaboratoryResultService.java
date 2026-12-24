@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -255,7 +256,7 @@ public class LaboratoryResultService {
     public Page<LaboratoryResultDetails> patientResultsPage(String patientEmail, int page, int size) {
         PlatformAccountEntity patient = careAccess.requirePatient(patientEmail);
         Page<LaboratoryResultDetails> released = results
-                .findByPatientAccountIdAndStatusOrderByCreatedAtDesc(patient.getId(), "RELEASED", pageRequest(page, size))
+                .findByPatientAccountIdAndStatusOrderByCreatedAtDesc(patient.getId(), "RELEASED", pageRequest(page, size).withSort(Sort.Direction.DESC, "id"))
                 .map(LaboratoryResultService::details);
         audit(patientEmail, "laboratory_result.accessed", patient.getId());
         return released;
@@ -297,7 +298,7 @@ public class LaboratoryResultService {
         return auditEvents.findByActorEmailAndResourceTypeInOrderByCreatedAtDesc(
                         labEmail.trim().toLowerCase(Locale.ROOT),
                         java.util.List.of("laboratory_result", "service_request"),
-                        org.springframework.data.domain.PageRequest.of(page, size))
+                        org.springframework.data.domain.PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id")))
                 .map(event -> new LaboratoryAuditEvent(event.getId(), event.getAction(), event.getResourceType(),
                         event.getResourceId(), event.getCreatedAt()));
     }

@@ -1,30 +1,14 @@
-import type { Page } from "@/features/find-care/provider-api";
+import { fetchAllPages } from "@/features/workspace/fetch-all";
 import { adminApi, type AdminAppointment, type AuditEvent, type OperationalRequest, type PatientServiceRequestSummary } from "./admin-api";
 
 export const CSV_EXPORT_PAGE_SIZE = 100;
+export { fetchAllPages };
 
 export type AuditExportFilters = {
   search: string;
   resourceType: string;
   labelActions: string[];
 };
-
-export async function fetchAllPages<T>(
-  fetchPage: (page: number, size: number) => Promise<Page<T>>,
-  pageSize = CSV_EXPORT_PAGE_SIZE,
-): Promise<T[]> {
-  const first = await fetchPage(0, pageSize);
-  if (!Number.isSafeInteger(first.totalPages) || first.totalPages < 0) {
-    throw new Error("The API returned invalid pagination metadata.");
-  }
-
-  const records = [...first.content];
-  for (let page = 1; page < first.totalPages; page += 1) {
-    const next = await fetchPage(page, pageSize);
-    records.push(...next.content);
-  }
-  return records;
-}
 
 export function exportAllAuditEvents(filters: AuditExportFilters): Promise<AuditEvent[]> {
   return fetchAllPages((page, size) => adminApi.auditPage(page, size, filters));

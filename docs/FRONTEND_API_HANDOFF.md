@@ -70,7 +70,15 @@ Phase 5D (performance; additive, backward compatible — every list keeps its ol
 Appointment and provider-patient history is paged server-side (zero-based `page`, default `size=25`,
 maximum `size=100`). `GET /appointments` continues to return only the authenticated patient's or
 approved provider's appointments, with deterministic creation-time/ID ordering. Patient and provider
-appointment views navigate every page while retaining their existing status groupings and actions.
+appointment views page each tab or list separately on the server.
+
+`GET /appointments?view=&page=&size=` returns `{content, number, size, totalElements, totalPages,
+counts}`, filtered before paging. Patients: `upcoming` (pending, confirmed or reschedule requested,
+not ended; soonest first) and `history` (all others; latest first). Providers: `requests` (pending, or
+a new time the patient asked for; soonest first), `upcoming` (other confirmed or reschedule-requested,
+not ended), `history` (all others), and `today` (every status starting on the current Liberia day).
+`counts` holds the total for each tab. An unknown view, or one the role does not have, is 400.
+Without `view` the response is unchanged.
 The provider patient directory uses `GET /providers/me/patients?page=&size=` instead of deriving
 patients from one appointment page. It returns only active patient accounts with an eligible
 `CONFIRMED`, `COMPLETED`, or `RESCHEDULE_REQUESTED` care relationship to the authenticated approved

@@ -16,6 +16,60 @@ import jakarta.persistence.LockModeType;
 import com.mednet.provider.data.ProviderAvailabilitySlotEntity;
 
 public interface AppointmentRepository extends JpaRepository<AppointmentEntity, String> {
+    // The appointment list views. They are filtered and ordered here so that pages and counts
+    // cover every appointment, not only the rows of one page.
+    String VIEW_FROM = """
+            select appointment from AppointmentEntity appointment,
+                 ProviderAvailabilitySlotEntity slot,
+                 PlatformAccountEntity patient
+            where slot.id = appointment.availabilitySlotId
+              and patient.id = appointment.patientAccountId
+            """;
+    String FOR_PATIENT = " and appointment.patientAccountId = :ownerId";
+    String FOR_PROVIDER = " and appointment.providerApplicationId = :ownerId";
+    /** A new request, or a new time the patient asked for. */
+    String NEEDS_RESPONSE = """
+             (appointment.status = 'PENDING'
+                or (appointment.status = 'RESCHEDULE_REQUESTED'
+                    and appointment.rescheduleRequestedByEmail is not null
+                    and lower(appointment.rescheduleRequestedByEmail) = lower(patient.email)))
+            """;
+    String PROVIDER_AHEAD = """
+             (appointment.status in ('CONFIRMED', 'RESCHEDULE_REQUESTED') and slot.endsAt > :now)
+            """;
+    String PATIENT_AHEAD = """
+             (appointment.status in ('PENDING', 'CONFIRMED', 'RESCHEDULE_REQUESTED') and slot.endsAt > :now)
+            """;
+    String SOONEST_FIRST = " order by slot.startsAt asc, appointment.id asc";
+    String LATEST_FIRST = " order by slot.startsAt desc, appointment.id asc";
+
+    @Query(VIEW_FROM + FOR_PROVIDER + " and " + NEEDS_RESPONSE + SOONEST_FIRST)
+    Page<AppointmentEntity> findProviderRequests(@Param("ownerId") String ownerId, Pageable pageable);
+
+    @Query(VIEW_FROM + FOR_PROVIDER + " and " + PROVIDER_AHEAD + " and not " + NEEDS_RESPONSE + SOONEST_FIRST)
+    Page<AppointmentEntity> findProviderUpcoming(
+            @Param("ownerId") String ownerId, @Param("now") Instant now, Pageable pageable);
+
+    @Query(VIEW_FROM + FOR_PROVIDER + " and not " + PROVIDER_AHEAD + " and not " + NEEDS_RESPONSE + LATEST_FIRST)
+    Page<AppointmentEntity> findProviderHistory(
+            @Param("ownerId") String ownerId, @Param("now") Instant now, Pageable pageable);
+
+    /** Every status, for times starting in [from, until). */
+    @Query(VIEW_FROM + FOR_PROVIDER + " and slot.startsAt >= :from and slot.startsAt < :until" + SOONEST_FIRST)
+    Page<AppointmentEntity> findProviderStartingWithin(
+            @Param("ownerId") String ownerId,
+            @Param("from") Instant from,
+            @Param("until") Instant until,
+            Pageable pageable);
+
+    @Query(VIEW_FROM + FOR_PATIENT + " and " + PATIENT_AHEAD + SOONEST_FIRST)
+    Page<AppointmentEntity> findPatientUpcoming(
+            @Param("ownerId") String ownerId, @Param("now") Instant now, Pageable pageable);
+
+    @Query(VIEW_FROM + FOR_PATIENT + " and not " + PATIENT_AHEAD + LATEST_FIRST)
+    Page<AppointmentEntity> findPatientHistory(
+            @Param("ownerId") String ownerId, @Param("now") Instant now, Pageable pageable);
+
     /** The appointments holding any of these times, for the administrator schedule. */
     java.util.List<AppointmentEntity> findByAvailabilitySlotIdIn(java.util.Collection<String> availabilitySlotIds);
 

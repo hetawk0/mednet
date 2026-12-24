@@ -296,7 +296,7 @@ public class PatientRecordService {
         if (page < 0 || size < 1 || size > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pagination parameters");
         }
-        return PageRequest.of(page, size, Sort.unsorted());
+        return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
     }
 
     private static String normalizeOptional(String value) {

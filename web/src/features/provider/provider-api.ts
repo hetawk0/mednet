@@ -11,6 +11,8 @@ import type {
   Notification,
   Vital,
 } from "@/features/patient/patient-api";
+import type { AppointmentViewPage } from "@/features/patient/patient-api";
+import type { ProviderAppointmentTab } from "./tabs";
 
 /**
  * Provider-scoped API calls. Spring authorises every one (`hasRole('PROVIDER')` plus an APPROVED
@@ -82,6 +84,9 @@ export const providerApi = {
     apiRequest<ProviderPatientSummary>(`/providers/me/patients/${id(patientAccountId)}`, { signal }),
   patientAppointments: (patientAccountId: string, page = 0, size = 25, signal?: Signal) =>
     apiRequest<Page<Appointment>>(`/providers/me/patients/${id(patientAccountId)}/appointments`, { query: { page, size }, signal }),
+  /** One list view, filtered by the server, with the size of each tab. "today" is every status today. */
+  appointmentView: (view: ProviderAppointmentTab | "today", page = 0, size = 25, signal?: Signal) =>
+    apiRequest<AppointmentViewPage<ProviderAppointmentTab>>("/appointments", { query: { view, page, size }, signal }),
   appointment: (appointmentId: string, signal?: Signal) => apiRequest<Appointment>(`/appointments/${id(appointmentId)}`, { signal }),
   act: (appointmentId: string, action: ProviderAppointmentAction, proposedAvailabilitySlotId?: string) =>
     apiRequest<Appointment>(`/appointments/${id(appointmentId)}`, {

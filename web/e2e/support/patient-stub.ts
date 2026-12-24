@@ -1,5 +1,5 @@
 import type { Page, Request } from "@playwright/test";
-import { filterQueue, pageOf, preferencesStub } from "./paging";
+import { appointmentViewOf, filterQueue, pageOf, preferencesStub } from "./paging";
 
 /**
  * In-browser stand-in for the patient APIs, shaped like the Spring records in
@@ -216,7 +216,10 @@ export async function stubPatientApi(
       }
       return options.noProfile ? route.fulfill(problem(404, "Patient profile not found")) : route.fulfill(json(data.profile));
     }
-    if (path === "/appointments" && method === "GET") return route.fulfill(json(page0(data.appointments)));
+    if (path === "/appointments" && method === "GET") {
+      const url = new URL(route.request().url());
+      return route.fulfill(json(url.searchParams.has("view") ? appointmentViewOf(data.appointments, url, "patient") : page0(data.appointments)));
+    }
     const appointmentMatch = path.match(/^\/appointments\/([^/]+)$/);
     if (appointmentMatch && method === "GET") {
       const appointment = data.appointments.find((item) => item.id === appointmentMatch[1]);

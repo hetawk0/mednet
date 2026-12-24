@@ -1,3 +1,4 @@
+import { fetchAllPages } from "@/features/workspace/fetch-all";
 import { patientApi, type Appointment, type Conversation, type RecordConsent } from "./patient-api";
 
 /**
@@ -46,9 +47,9 @@ export function careTeamFrom({
 
 export async function loadCareTeam(signal: AbortSignal) {
   const [appointments, consents, conversations] = await Promise.all([
-    patientApi.appointments(0, 100, signal),
+    fetchAllPages((page, size) => patientApi.appointments(page, size, signal)),
     patientApi.consents(signal),
     patientApi.conversations(signal),
   ]);
-  return { team: careTeamFrom({ appointments: appointments.content, consents, conversations }), consents, conversations };
+  return { team: careTeamFrom({ appointments, consents, conversations }), consents, conversations };
 }

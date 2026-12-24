@@ -63,15 +63,6 @@ export function nextAppointment(appointments: Appointment[], now = new Date()): 
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
 }
 
-/** Upcoming first (soonest first), then past and closed (most recent first). */
-export function sortAppointments(appointments: Appointment[], now = new Date()) {
-  const upcoming = appointments
-    .filter((appointment) => isActive(appointment) && new Date(appointment.endsAt) > now)
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const past = appointments.filter((appointment) => !upcoming.includes(appointment)).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
-  return { upcoming, past };
-}
-
 /** Labels for `clinical_records.category` (CreateRecordRequest pattern). Unknown values fall back to plain text. */
 export const RECORD_CATEGORY_LABELS: Record<string, string> = {
   ENCOUNTER_SUMMARY: "Visit summary",

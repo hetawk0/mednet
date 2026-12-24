@@ -1,11 +1,19 @@
 package com.mednet.appointment.app;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,6 +39,9 @@ import com.mednet.provider.data.ProviderAvailabilitySlotRepository;
 @Service
 @ConditionalOnProperty(prefix = "spring.datasource", name = "url")
 public class AppointmentService {
+
+    /** The care day is Liberia's, as in the web client. */
+    private static final ZoneId CARE_ZONE = ZoneId.of("Africa/Monrovia");
 
     private final PlatformAccountRepository accounts;
     private final PatientProfileRepository patientProfiles;
@@ -106,6 +117,50 @@ public class AppointmentService {
         ProviderApplicationEntity provider = approvedProvider(actorEmail);
         return appointments.findByProviderApplicationId(provider.getId(), pageable)
                 .map(this::details);
+    }
+
+    /**
+     * One page of a list view, with the size of every tab. Patients have {@code upcoming} and {@code history};
+     * doctors also have {@code requests}, and {@code today} (every status, the current day in Liberia).
+     */
+    @Transactional(readOnly = true)
+    public AppointmentViewPage listView(String actorEmail, String role, String view, int page, int size) {
+        var pageable = Pagination.pageRequest(page, size, Sort.unsorted());
+        var first = PageRequest.of(0, 1);
+        Instant now = Instant.now();
+        Map<String, Function<Pageable, Page<AppointmentEntity>>> tabs = new LinkedHashMap<>();
+        Function<Pageable, Page<AppointmentEntity>> today = null;
+        if ("PATIENT".equals(role)) {
+            String patientId = patient(actorEmail).getId();
+            tabs.put("upcoming", request -> appointments.findPatientUpcoming(patientId, now, request));
+            tabs.put("history", request -> appointments.findPatientHistory(patientId, now, request));
+        } else {
+            String providerId = approvedProvider(actorEmail).getId();
+            tabs.put("requests", request -> appointments.findProviderRequests(providerId, request));
+            tabs.put("upcoming", request -> appointments.findProviderUpcoming(providerId, now, request));
+            tabs.put("history", request -> appointments.findProviderHistory(providerId, now, request));
+            LocalDate day = LocalDate.ofInstant(now, CARE_ZONE);
+            today = request -> appointments.findProviderStartingWithin(
+                    providerId,
+                    day.atStartOfDay(CARE_ZONE).toInstant(),
+                    day.plusDays(1).atStartOfDay(CARE_ZONE).toInstant(),
+                    request);
+        }
+        var selected = "today".equals(view) ? today : tabs.get(view);
+        if (selected == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown appointment view");
+        }
+        Page<AppointmentDetails> result = selected.apply(pageable).map(this::details);
+        Map<String, Long> counts = new LinkedHashMap<>();
+        tabs.forEach((name, query) -> counts.put(
+                name, name.equals(view) ? result.getTotalElements() : query.apply(first).getTotalElements()));
+        return new AppointmentViewPage(
+                result.getContent(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages(),
+                counts);
     }
 
     @Transactional(readOnly = true)
@@ -433,6 +488,15 @@ public class AppointmentService {
             String providerSpecialty,
             /** PATIENT or PROVIDER while a reschedule is pending; otherwise null. */
             String rescheduleRequestedBy) {
+    }
+
+    public record AppointmentViewPage(
+            List<AppointmentDetails> content,
+            int number,
+            int size,
+            long totalElements,
+            int totalPages,
+            Map<String, Long> counts) {
     }
 
     public record AdminAppointmentSummary(

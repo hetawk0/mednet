@@ -26,6 +26,7 @@ import type { Appointment } from "@/features/patient/patient-api";
 import { formatDuration, formatWhen } from "@/features/patient/format";
 import { CountBadge, ViewBand, ViewColumns, PrivacyCard } from "@/features/patient/view-frame";
 import { ErrorRow } from "@/features/workspace/states";
+import { pageBeyondEnd, usePageFor } from "@/features/workspace/paging";
 import { actionError, useResource } from "@/features/workspace/use-resource";
 import { cn } from "@/lib/cn";
 import { providerApi, type ProviderAppointmentAction } from "./provider-api";
@@ -39,18 +40,6 @@ const tileMonth = new Intl.DateTimeFormat("en-GB", { timeZone: CARE_TIME_ZONE, m
 /** Requests the provider must answer: new requests, and new times the patient asked for. */
 export function needsResponse(appointment: Appointment) {
   return appointment.status === "PENDING" || (appointment.status === "RESCHEDULE_REQUESTED" && appointment.rescheduleRequestedBy === "PATIENT");
-}
-
-/** Groups the provider's appointments into the three tabs (Liberia time; "now" injectable for tests). */
-export function groupProviderAppointments(appointments: Appointment[], now = new Date()) {
-  const requests = appointments.filter(needsResponse).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const upcoming = appointments
-    .filter((a) => !needsResponse(a) && ["CONFIRMED", "RESCHEDULE_REQUESTED"].includes(a.status) && new Date(a.endsAt) > now)
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const history = appointments
-    .filter((a) => !requests.includes(a) && !upcoming.includes(a))
-    .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
-  return { requests, upcoming, history };
 }
 
 type Pending = { appointment: Appointment; action: ProviderAppointmentAction };
@@ -86,8 +75,14 @@ export function availableActions(appointment: Appointment, now = new Date()) {
 
 export function ProviderAppointments({ tab, selectedId }: { tab: ProviderAppointmentTab; selectedId?: string }) {
   const router = useRouter();
-  const [page, setPage] = useState(0);
-  const { resource, reload, replace } = useResource((signal) => providerApi.appointments(page, 25, signal), String(page));
+  const [page, setPage] = usePageFor(tab);
+  // Kept between tabs so their labels do not flicker while the next view loads.
+  const [counts, setCounts] = useState<Record<ProviderAppointmentTab, number> | null>(null);
+  const { resource, reload } = useResource(async (signal) => {
+    const result = await providerApi.appointmentView(tab, page, 25, signal);
+    if (!signal.aborted) setCounts(result.counts);
+    return result;
+  }, `${tab}-${page}`);
   const [pending, setPending] = useState<Pending | null>(null);
   const [proposing, setProposing] = useState<Appointment | null>(null);
   const [detailId, setDetailId] = useState<string | undefined>(selectedId);
@@ -95,16 +90,16 @@ export function ProviderAppointments({ tab, selectedId }: { tab: ProviderAppoint
   const [notice, setNotice] = useState<{ tone: "success" | "critical"; text: string } | null>(null);
   const [now] = useState(() => new Date());
 
-  function applyUpdate(updated: Appointment) {
-    if (resource.state !== "ready") return reload();
-    replace({ ...resource.data, content: resource.data.content.map((item) => (item.id === updated.id ? updated : item)) });
-  }
+  // An answered request leaves its view, which can empty the last page.
+  const stepBack = resource.state === "ready" ? pageBeyondEnd(page, resource.data.totalPages) : null;
+  if (stepBack !== null) setPage(stepBack);
 
   async function confirm() {
     if (!pending) return;
     setBusy(true);
     try {
-      applyUpdate(await providerApi.act(pending.appointment.id, pending.action));
+      await providerApi.act(pending.appointment.id, pending.action);
+      reload();
       setNotice({ tone: "success", text: actionCopy[pending.action as keyof typeof actionCopy].done });
     } catch (error) {
       // 409: the appointment changed since this list loaded (for example, the patient cancelled). Refresh it.
@@ -116,7 +111,7 @@ export function ProviderAppointments({ tab, selectedId }: { tab: ProviderAppoint
     }
   }
 
-  const groups = resource.state === "ready" ? groupProviderAppointments(resource.data.content, now) : null;
+  const items = resource.state === "ready" ? resource.data.content : undefined;
   const act = (appointment: Appointment) => (action: ProviderAppointmentAction | "PROPOSE" | "DETAILS") => {
     setNotice(null);
     if (action === "PROPOSE") setProposing(appointment);
@@ -124,25 +119,24 @@ export function ProviderAppointments({ tab, selectedId }: { tab: ProviderAppoint
     else setPending({ appointment, action });
   };
 
-  const list = (items: Appointment[], empty: string, label: string) =>
-    items.length ? (
+  const list = (rows: Appointment[], empty: string, label: string) =>
+    rows.length ? (
       <ul aria-label={label} className="mt-4 divide-y divide-line-soft border-t border-border">
-        {items.map((appointment) => (
+        {rows.map((appointment) => (
           <ProviderAppointmentRow key={appointment.id} appointment={appointment} now={now} selected={appointment.id === selectedId} onAct={act(appointment)} />
         ))}
       </ul>
     ) : (
-      <StateMessage
-        kind="empty"
-        layout="inline"
-        className="mt-4"
-        title={resource.state === "ready" && resource.data.totalElements > 0 ? `${empty.replace(/\.$/, "")} on this page.` : empty}
-      />
+      <StateMessage kind="empty" layout="inline" className="mt-4" title={empty} />
     );
 
-  const panel = (title: string, items: Appointment[] | undefined, empty: string) => (
+  const panel = (title: string, empty: string) => (
     <Card>
-      <CardHeader eyebrow="Current view" title={title} action={items ? <CountBadge count={items.length} /> : undefined} />
+      <CardHeader
+        eyebrow="Current view"
+        title={title}
+        action={resource.state === "ready" ? <CountBadge count={resource.data.totalElements} /> : undefined}
+      />
       {resource.state === "loading" ? (
         <div aria-busy className="mt-4 flex flex-col gap-3">
           <span role="status" className="sr-only">
@@ -180,7 +174,7 @@ export function ProviderAppointments({ tab, selectedId }: { tab: ProviderAppoint
         }
       >
         {notice ? <Alert tone={notice.tone} live={notice.tone === "critical" ? "assertive" : "polite"} title={notice.text} /> : null}
-        {/* Only the active panel is mounted; all panels share one fresh list. */}
+        {/* Only the active panel is mounted; the server filters and pages each view. */}
         <Tabs
           label="Appointment views"
           value={tab}
@@ -188,18 +182,18 @@ export function ProviderAppointments({ tab, selectedId }: { tab: ProviderAppoint
           items={[
             {
               id: "requests",
-              label: groups ? `Requests (${groups.requests.length})` : "Requests",
-              content: tab === "requests" ? panel("Requests to answer", groups?.requests, "No requests are waiting for you.") : null,
+              label: counts ? `Requests (${counts.requests})` : "Requests",
+              content: tab === "requests" ? panel("Requests to answer", "No requests are waiting for you.") : null,
             },
             {
               id: "upcoming",
               label: "Upcoming",
-              content: tab === "upcoming" ? panel("Upcoming appointments", groups?.upcoming, "No upcoming appointments.") : null,
+              content: tab === "upcoming" ? panel("Upcoming appointments", "No upcoming appointments.") : null,
             },
             {
               id: "history",
               label: "Completed and closed",
-              content: tab === "history" ? panel("Completed and closed", groups?.history, "No earlier appointments.") : null,
+              content: tab === "history" ? panel("Completed and closed", "No earlier appointments.") : null,
             },
           ]}
         />
@@ -212,7 +206,7 @@ export function ProviderAppointments({ tab, selectedId }: { tab: ProviderAppoint
               page={page + 1}
               totalPages={resource.data.totalPages}
               onPageChange={(nextPage) => setPage(nextPage - 1)}
-              label="Appointment history pages"
+              label="Appointment pages"
             />
           </div>
         ) : null}
@@ -234,8 +228,8 @@ export function ProviderAppointments({ tab, selectedId }: { tab: ProviderAppoint
         <ProposeTimeDialog
           appointment={proposing}
           onClose={() => setProposing(null)}
-          onProposed={(updated) => {
-            applyUpdate(updated);
+          onProposed={() => {
+            reload();
             setProposing(null);
             setNotice({ tone: "success", text: "New time proposed. The patient has been notified and can accept or decline." });
           }}

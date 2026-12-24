@@ -181,9 +181,16 @@ export const LIMITS = {
 
 type Signal = AbortSignal | undefined;
 
+export type PatientAppointmentView = "upcoming" | "history";
+
+export type AppointmentViewPage<V extends string> = Page<Appointment> & { counts: Record<V, number> };
+
 export const patientApi = {
   appointments: (page = 0, size = 25, signal?: Signal) =>
     apiRequest<Page<Appointment>>("/appointments", { query: { page, size }, signal }),
+  /** One list view, filtered by the server, with the size of each view. */
+  appointmentView: (view: PatientAppointmentView, page = 0, size = 25, signal?: Signal) =>
+    apiRequest<AppointmentViewPage<PatientAppointmentView>>("/appointments", { query: { view, page, size }, signal }),
   appointment: (id: string, signal?: Signal) => apiRequest<Appointment>(`/appointments/${encodeURIComponent(id)}`, { signal }),
   actOnAppointment: (id: string, action: PatientAppointmentAction) =>
     apiRequest<Appointment>(`/appointments/${encodeURIComponent(id)}`, { method: "PATCH", body: { action } }),

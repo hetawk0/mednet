@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppointmentStatusBadge } from "@/components/healthcare/status";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -16,9 +16,10 @@ import { Tabs } from "@/components/ui/tabs";
 import { CARE_TIME_ZONE, CARE_TIME_ZONE_LABEL, consultationModeLabel, formatSlot } from "@/features/find-care/format";
 import { ApiRequestError } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { formatDuration, formatWhen, sortAppointments } from "./format";
-import { patientApi, type Appointment, type PatientAppointmentAction } from "./patient-api";
+import { formatDuration, formatWhen } from "./format";
+import { patientApi, type Appointment, type PatientAppointmentAction, type PatientAppointmentView } from "./patient-api";
 import { ServiceRequestPanel } from "./service-requests";
+import { pageBeyondEnd } from "@/features/workspace/paging";
 import { actionError, useResource } from "@/features/workspace/use-resource";
 import { CountBadge, ViewBand, ViewColumns } from "./view-frame";
 
@@ -68,9 +69,14 @@ export function PatientAppointments({ tab, selectedId }: { tab: string; selected
   );
 }
 
+const sections = {
+  upcoming: { eyebrow: "Current view", title: "Upcoming", list: "Upcoming appointments", pages: "Upcoming appointment pages" },
+  history: { eyebrow: "History", title: "Past and closed", list: "Past and closed appointments", pages: "Appointment history pages" },
+} as const;
+
 function AppointmentList({ selectedId }: { selectedId?: string }) {
-  const [page, setPage] = useState(0);
-  const { resource, reload, replace } = useResource((signal) => patientApi.appointments(page, 25, signal), String(page));
+  // Raised after an action: an appointment can move between the two lists, so both reload.
+  const [version, setVersion] = useState(0);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: "success" | "critical"; text: string } | null>(null);
@@ -79,14 +85,10 @@ function AppointmentList({ selectedId }: { selectedId?: string }) {
   const [detailId, setDetailId] = useState<string | undefined>(selectedId);
 
   async function confirm() {
-    if (!pending || resource.state !== "ready") return;
+    if (!pending) return;
     setBusy(true);
     try {
-      const updated = await patientApi.actOnAppointment(pending.appointment.id, pending.action);
-      replace({
-        ...resource.data,
-        content: resource.data.content.map((item) => (item.id === updated.id ? updated : item)),
-      });
+      await patientApi.actOnAppointment(pending.appointment.id, pending.action);
       setNotice({ tone: "success", text: confirmCopy[pending.action].done });
     } catch (error) {
       const forbidden = error instanceof ApiRequestError && error.isForbidden;
@@ -96,41 +98,13 @@ function AppointmentList({ selectedId }: { selectedId?: string }) {
           ? "Only the doctor can respond to a change you proposed."
           : actionError(error, "The appointment could not be updated."),
       });
-      reload();
     } finally {
+      setVersion((current) => current + 1);
       setBusy(false);
       setPending(null);
     }
   }
 
-  if (resource.state === "loading") {
-    return (
-      <Card aria-busy>
-        <span role="status" className="sr-only">
-          Loading appointments
-        </span>
-        <Skeleton className="h-6 w-48" />
-        <Skeleton className="mt-6 h-20 w-full" />
-        <Skeleton className="mt-3 h-20 w-full" />
-      </Card>
-    );
-  }
-  if (resource.state === "error") {
-    return (
-      <StateMessage
-        kind="error"
-        title="Your appointments could not be loaded"
-        description="The MedNet API did not respond. Try again shortly."
-        action={
-          <Button variant="secondary" size="sm" onClick={reload}>
-            Try again
-          </Button>
-        }
-      />
-    );
-  }
-
-  const { upcoming, past } = sortAppointments(resource.data.content, now);
   const actions = (appointment: Appointment) => ({
     onAct: (action: PatientAppointmentAction) => {
       setNotice(null);
@@ -139,61 +113,34 @@ function AppointmentList({ selectedId }: { selectedId?: string }) {
     canCancel: cancellable(appointment, now),
     onDetails: () => setDetailId(appointment.id),
   });
+  const row = (appointment: Appointment) => (
+    <AppointmentRow key={appointment.id} appointment={appointment} selected={appointment.id === selectedId} {...actions(appointment)} />
+  );
 
   return (
     <div className="flex flex-col gap-6">
       {notice ? <Alert tone={notice.tone} live={notice.tone === "critical" ? "assertive" : "polite"} title={notice.text} /> : null}
 
-      <Card>
-        <CardHeader eyebrow="Current view" title="Upcoming" action={<CountBadge count={upcoming.length} />} />
-        {upcoming.length ? (
-          <ul aria-label="Upcoming appointments" className="mt-4 divide-y divide-line-soft border-t border-border">
-            {upcoming.map((appointment) => (
-              <AppointmentRow key={appointment.id} appointment={appointment} selected={appointment.id === selectedId} {...actions(appointment)} />
-            ))}
-          </ul>
-        ) : (
+      <AppointmentSection
+        view="upcoming"
+        version={version}
+        row={row}
+        empty={
           <StateMessage
             kind="empty"
             className="mt-4"
-            title={resource.data.totalElements > 0 ? "No upcoming appointments on this page" : "No upcoming appointments"}
+            title="No upcoming appointments"
             description="Find an approved doctor and request one of their open times."
             action={<ButtonLink href="/patient/find-a-doctor">Find a doctor</ButtonLink>}
           />
-        )}
-      </Card>
-
-      <Card>
-        <CardHeader eyebrow="History" title="Past and closed" action={<CountBadge count={past.length} />} />
-        {past.length ? (
-          <ul aria-label="Past and closed appointments" className="mt-4 divide-y divide-line-soft border-t border-border">
-            {past.map((appointment) => (
-              <AppointmentRow key={appointment.id} appointment={appointment} selected={appointment.id === selectedId} {...actions(appointment)} />
-            ))}
-          </ul>
-        ) : (
-          <StateMessage
-            kind="empty"
-            layout="inline"
-            className="mt-4"
-            title={resource.data.totalElements > 0 ? "No earlier visits on this page." : "No earlier visits."}
-          />
-        )}
-      </Card>
-
-      {resource.data.totalPages > 1 ? (
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-caption text-text-secondary" aria-live="polite">
-            Showing appointments {page * resource.data.size + 1}–{page * resource.data.size + resource.data.content.length} of {resource.data.totalElements}.
-          </p>
-          <Pagination
-            page={page + 1}
-            totalPages={resource.data.totalPages}
-            onPageChange={(nextPage) => setPage(nextPage - 1)}
-            label="Appointment history pages"
-          />
-        </div>
-      ) : null}
+        }
+      />
+      <AppointmentSection
+        view="history"
+        version={version}
+        row={row}
+        empty={<StateMessage kind="empty" layout="inline" className="mt-4" title="No earlier visits." />}
+      />
 
       {detailId ? (
         <AppointmentDetails
@@ -219,6 +166,82 @@ function AppointmentList({ selectedId }: { selectedId?: string }) {
         confirmLabel={pending ? confirmCopy[pending.action].label : ""}
       />
     </div>
+  );
+}
+
+/** One server-filtered list with its own pages. */
+function AppointmentSection({
+  view,
+  version,
+  row,
+  empty,
+}: {
+  view: PatientAppointmentView;
+  version: number;
+  row: (appointment: Appointment) => ReactNode;
+  empty: ReactNode;
+}) {
+  const [page, setPage] = useState(0);
+  const { resource, reload } = useResource((signal) => patientApi.appointmentView(view, page, 25, signal), String(page));
+  const copy = sections[view];
+
+  const loadedVersion = useRef(version);
+  useEffect(() => {
+    if (loadedVersion.current === version) return;
+    loadedVersion.current = version;
+    reload();
+  }, [version, reload]);
+
+  const stepBack = resource.state === "ready" ? pageBeyondEnd(page, resource.data.totalPages) : null;
+  if (stepBack !== null) setPage(stepBack);
+
+  if (resource.state === "loading") {
+    return (
+      <Card aria-busy>
+        <span role="status" className="sr-only">
+          Loading {copy.list.toLowerCase()}
+        </span>
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="mt-6 h-20 w-full" />
+        <Skeleton className="mt-3 h-20 w-full" />
+      </Card>
+    );
+  }
+  if (resource.state === "error") {
+    return (
+      <StateMessage
+        kind="error"
+        title={`Your ${copy.list.toLowerCase()} could not be loaded`}
+        description="The MedNet API did not respond. Try again shortly."
+        action={
+          <Button variant="secondary" size="sm" onClick={reload}>
+            Try again
+          </Button>
+        }
+      />
+    );
+  }
+
+  const { content, size, totalElements, totalPages } = resource.data;
+  return (
+    <Card>
+      <CardHeader eyebrow={copy.eyebrow} title={copy.title} action={<CountBadge count={totalElements} />} />
+      {content.length ? (
+        <ul aria-label={copy.list} className="mt-4 divide-y divide-line-soft border-t border-border">
+          {content.map(row)}
+        </ul>
+      ) : (
+        empty
+      )}
+      {totalPages > 1 ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-caption text-text-secondary" aria-live="polite">
+            Showing appointments {page * size + 1}–{page * size + content.length} of {totalElements}.
+          </p>
+          <Pagination page={page + 1} totalPages={totalPages} onPageChange={(next) => setPage(next - 1)} label={copy.pages} />
+        </div>
+      ) : null}
+    </Card>
   );
 }
 

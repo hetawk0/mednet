@@ -33,3 +33,29 @@ export function preferencesStub() {
     return { ...preferences };
   };
 }
+
+type ViewRow = { status: string; startsAt: string; endsAt: string; rescheduleRequestedBy?: string | null };
+
+/** `GET /appointments?view=`: the API's filtering, ordering and tab counts. */
+export function appointmentViewOf<T extends ViewRow>(rows: T[], url: URL, role: "patient" | "provider") {
+  const now = new Date().toISOString();
+  const view = url.searchParams.get("view")!;
+  const ahead = (row: T, statuses: string[]) => statuses.includes(row.status) && new Date(row.endsAt).toISOString() > now;
+  const asked = (row: T) =>
+    row.status === "PENDING" || (row.status === "RESCHEDULE_REQUESTED" && row.rescheduleRequestedBy === "PATIENT");
+  const soonest = (list: T[]) => [...list].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const latest = (list: T[]) => [...list].sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+  const upcoming =
+    role === "patient"
+      ? rows.filter((row) => ahead(row, ["PENDING", "CONFIRMED", "RESCHEDULE_REQUESTED"]))
+      : rows.filter((row) => !asked(row) && ahead(row, ["CONFIRMED", "RESCHEDULE_REQUESTED"]));
+  const requests = role === "provider" ? rows.filter(asked) : [];
+  const views: Record<string, T[]> = {
+    ...(role === "provider" ? { requests: soonest(requests) } : {}),
+    upcoming: soonest(upcoming),
+    history: latest(rows.filter((row) => !upcoming.includes(row) && !requests.includes(row))),
+  };
+  const counts = Object.fromEntries(Object.entries(views).map(([name, list]) => [name, list.length]));
+  const today = soonest(rows.filter((row) => row.startsAt.slice(0, 10) === now.slice(0, 10)));
+  return { ...pageOf(view === "today" ? today : views[view], url, 25), counts };
+}

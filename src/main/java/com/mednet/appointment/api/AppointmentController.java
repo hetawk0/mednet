@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mednet.appointment.app.AppointmentService;
 import com.mednet.appointment.app.AppointmentService.AppointmentDetails;
+import com.mednet.appointment.app.AppointmentService.AppointmentViewPage;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -39,6 +40,15 @@ public class AppointmentController {
             @RequestParam(defaultValue = "25") int size,
             Authentication actor) {
         return service.list(actor.getName(), role(actor), page, size);
+    }
+
+    @GetMapping(params = "view")
+    public AppointmentViewPage listView(
+            @RequestParam String view,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size,
+            Authentication actor) {
+        return service.listView(actor.getName(), role(actor), view, page, size);
     }
 
     @PostMapping
