@@ -18,6 +18,7 @@ import { CARE_TIME_ZONE_LABEL, consultationModeLabel } from "@/features/find-car
 import { formatDate, formatDuration, formatShortDate, formatWhen, nextAppointment, plural, recordCategoryLabel } from "./format";
 import { patientApi, type ClinicalRecord, type LabResult, type Notification, type ServiceRequest } from "./patient-api";
 import { usePatient } from "./patient-workspace";
+import { fetchAllPages } from "@/features/workspace/fetch-all";
 import { actionError, useResource, type Resource } from "@/features/workspace/use-resource";
 
 const recordKinds: Record<string, MedicalRecordKind> = {
@@ -57,7 +58,9 @@ export function recentMedicalActivity(records: ClinicalRecord[], results: LabRes
 
 export function PatientOverview() {
   const { profile } = usePatient();
-  const appointments = useResource((signal) => patientApi.appointments(0, 100, signal));
+  const appointments = useResource((signal) =>
+    fetchAllPages((page, size) => patientApi.appointmentView("upcoming", page, size, signal)),
+  );
   const medical = useResource((signal) =>
     Promise.all([patientApi.records(0, 4, signal), patientApi.labResults(0, 4, signal)]).then(([records, results]) =>
       recentMedicalActivity(records.content, results.content),
@@ -70,12 +73,12 @@ export function PatientOverview() {
     ]).then(([lab, homeCare]) => ({ lab: lab.content, homeCare: homeCare.content })),
   );
   const notifications = useResource((signal) => patientApi.notifications(0, 5, signal));
+  const unreadCount = useResource((signal) => patientApi.unreadNotifications(signal));
 
-  const appointmentList = appointments.resource.state === "ready" ? appointments.resource.data.content : [];
+  const appointmentList = appointments.resource.state === "ready" ? appointments.resource.data : [];
   const next = nextAppointment(appointmentList);
   const rescheduleCount = appointmentList.filter((appointment) => appointment.status === "RESCHEDULE_REQUESTED").length;
-  const unread =
-    notifications.resource.state === "ready" ? notifications.resource.data.content.filter((item) => !item.readAt).length : 0;
+  const unread = unreadCount.resource.state === "ready" ? unreadCount.resource.data : 0;
 
   const actions = [
     profile.state === "missing"
@@ -198,13 +201,15 @@ export function PatientOverview() {
               resource={notifications.resource}
               unread={unread}
               onRetry={notifications.reload}
-              onRead={(updated) =>
-                notifications.resource.state === "ready" &&
-                notifications.replace({
-                  ...notifications.resource.data,
-                  content: notifications.resource.data.content.map((item) => (item.id === updated.id ? updated : item)),
-                })
-              }
+              onRead={(updated) => {
+                unreadCount.reload();
+                if (notifications.resource.state === "ready") {
+                  notifications.replace({
+                    ...notifications.resource.data,
+                    content: notifications.resource.data.content.map((item) => (item.id === updated.id ? updated : item)),
+                  });
+                }
+              }}
             />
           </div>
         </div>

@@ -12,6 +12,7 @@ import { DescriptionList } from "@/components/ui/lists";
 import { Pagination } from "@/components/ui/pagination";
 import { PasswordField } from "@/components/ui/password-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { pageBeyondEnd } from "@/features/workspace/paging";
 import { ErrorRow } from "@/features/workspace/states";
 import { actionError, useResource } from "@/features/workspace/use-resource";
 import {
@@ -61,6 +62,10 @@ export function AccountsPanel({
   const effective = { ...filters, ...lockedFilters };
   const key = JSON.stringify([effective, page, size]);
   const { resource, reload, replace } = useResource((signal) => adminApi.accounts(page, size, effective, signal), key);
+
+  // Deleting the only row of the last page leaves that page behind.
+  const stepBack = resource.state === "ready" ? pageBeyondEnd(page, resource.data.totalPages) : null;
+  if (stepBack !== null) setPage(stepBack);
 
   const rows = resource.state === "ready" ? resource.data.content : [];
   const selected = rows.find((account) => account.id === selectedId) ?? null;

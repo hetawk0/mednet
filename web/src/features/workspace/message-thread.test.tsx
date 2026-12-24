@@ -14,7 +14,8 @@ function message(id: string): ThreadMessage {
 }
 
 function page(content: ThreadMessage[], number: number, totalPages: number): Page<ThreadMessage> {
-  return { content, number, totalPages, totalElements: totalPages * 2, size: 100 };
+  // A full page unless a test says otherwise, so only the short-page test loads an extra one.
+  return { content, number, totalPages, totalElements: totalPages * 2, size: content.length };
 }
 
 function renderThread(loadPage: (page: number, size: number, signal: AbortSignal) => Promise<Page<ThreadMessage>>) {
@@ -66,6 +67,28 @@ describe("MessageThread history pagination", () => {
     ]);
     expect(screen.queryByRole("button", { name: "Load earlier messages" })).not.toBeInTheDocument();
     expect(loadPage.mock.calls.every(([, size]) => size === 100)).toBe(true);
+  });
+
+  it("also loads the previous page when the newest one is short", async () => {
+    const user = userEvent.setup();
+    const pages = [
+      page([message("1"), message("2")], 0, 3),
+      page([message("3"), message("4")], 1, 3),
+      { ...page([message("5")], 2, 3), size: 100 },
+    ];
+    const loadPage = vi.fn(async (...args: [number, number, AbortSignal]) => pages[args[0]]!);
+
+    renderThread(loadPage);
+
+    const list = await screen.findByRole("list", { name: "Messages with Dr. Doe" });
+    const shown = () => within(list).getAllByText(/^Message /).map((item) => item.textContent);
+    expect(shown()).toEqual(["Message 3", "Message 4", "Message 5"]);
+    expect(loadPage.mock.calls.map(([pageNumber]) => pageNumber)).toEqual([0, 2, 1]);
+
+    await user.click(screen.getByRole("button", { name: "Load earlier messages" }));
+    expect(await within(list).findByText("Message 1")).toBeInTheDocument();
+    expect(shown()).toEqual(["Message 1", "Message 2", "Message 3", "Message 4", "Message 5"]);
+    expect(screen.queryByRole("button", { name: "Load earlier messages" })).not.toBeInTheDocument();
   });
 
   it("keeps a failed page available and provides an accessible retry", async () => {

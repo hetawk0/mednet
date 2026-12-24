@@ -47,7 +47,7 @@ public interface LaboratoryResultRepository extends JpaRepository<LaboratoryResu
                   where request.id = result.requestId
                     and request.assignedStaffAccountId = :authorId
                     and request.requestType = 'LABORATORY')
-            order by result.createdAt desc
+            order by result.createdAt desc, result.id desc
             """)
     Page<LaboratoryResultEntity> findPartnerResults(
             @Param("authorId") String authorId, @Param("status") String status, Pageable pageable);

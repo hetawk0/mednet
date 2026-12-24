@@ -2405,6 +2405,85 @@ class MedNetApplicationTests {
     }
 
     @Test
+    void appointmentViewsFilterAndCountEveryAppointmentBeforePaging() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        ProviderApplicationEntity provider = approvedProvider("Dr. Views " + suffix, "General medicine");
+        PlatformAccountEntity patient = carePatient(provider, "Views patient " + suffix, false);
+        String patientEmail = patient.getEmail();
+        // carePatient() already holds one confirmed appointment; its time is in the future.
+        Instant now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        String existing = jdbcTemplate.queryForObject(
+                "SELECT id FROM appointments WHERE patient_account_id = ?", String.class, patient.getId());
+
+        AppointmentEntity pending = viewAppointment(patient, provider, now.plusSeconds(3 * 86_400));
+        AppointmentEntity patientAsked = viewAppointment(patient, provider, now.plusSeconds(4 * 86_400));
+        AppointmentEntity providerAsked = viewAppointment(patient, provider, now.plusSeconds(5 * 86_400));
+        AppointmentEntity ended = viewAppointment(patient, provider, now.minusSeconds(3 * 86_400));
+        ended.confirm();
+        AppointmentEntity cancelled = viewAppointment(patient, provider, now.plusSeconds(6 * 86_400));
+        cancelled.cancel();
+        patientAsked.requestReschedule(openSlot(provider, now.plusSeconds(20 * 86_400)).getId(), patientEmail);
+        providerAsked.requestReschedule(openSlot(provider, now.plusSeconds(21 * 86_400)).getId(), provider.getEmail());
+        appointments.saveAllAndFlush(java.util.List.of(patientAsked, providerAsked, ended, cancelled));
+
+        var doctor = user(provider.getEmail()).roles("PROVIDER");
+        var owner = user(patientEmail).roles("PATIENT");
+
+        expectView(doctor, "requests", 0, 1, 2, pending.getId());
+        expectView(doctor, "requests", 1, 1, 2, patientAsked.getId());
+        expectView(doctor, "upcoming", 0, 10, 2, existing, providerAsked.getId());
+        expectView(doctor, "history", 0, 10, 2, cancelled.getId(), ended.getId());
+        mockMvc.perform(get("/api/v1/appointments").param("view", "history").param("size", "1").with(doctor))
+                .andExpect(jsonPath("$.counts.requests").value(2))
+                .andExpect(jsonPath("$.counts.upcoming").value(2))
+                .andExpect(jsonPath("$.counts.history").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2));
+
+        expectView(owner, "upcoming", 0, 10, 4,
+                existing, pending.getId(), patientAsked.getId(), providerAsked.getId());
+        expectView(owner, "history", 0, 10, 2, cancelled.getId(), ended.getId());
+
+        AppointmentEntity today = viewAppointment(patient, provider,
+                java.time.LocalDate.now(java.time.ZoneOffset.UTC).atTime(12, 0).toInstant(java.time.ZoneOffset.UTC));
+        expectView(doctor, "today", 0, 10, 1, today.getId());
+
+        for (var request : java.util.List.of(
+                get("/api/v1/appointments").param("view", "everything").with(doctor),
+                get("/api/v1/appointments").param("view", "requests").with(owner),
+                get("/api/v1/appointments").param("view", "upcoming").param("size", "101").with(owner))) {
+            mockMvc.perform(request).andExpect(status().isBadRequest());
+        }
+        PlatformAccountEntity other = carePatient(provider, "Views other " + suffix, false);
+        mockMvc.perform(get("/api/v1/appointments").param("view", "history")
+                        .with(user(other.getEmail()).roles("PATIENT")))
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    private ProviderAvailabilitySlotEntity openSlot(ProviderApplicationEntity provider, Instant startsAt) {
+        return availabilitySlots.saveAndFlush(new ProviderAvailabilitySlotEntity(
+                UUID.randomUUID().toString(), provider.getId(), startsAt, startsAt.plusSeconds(1800)));
+    }
+
+    private AppointmentEntity viewAppointment(
+            PlatformAccountEntity patient, ProviderApplicationEntity provider, Instant startsAt) {
+        return appointments.saveAndFlush(new AppointmentEntity(UUID.randomUUID().toString(),
+                patient.getId(), provider.getId(), openSlot(provider, startsAt).getId()));
+    }
+
+    private void expectView(
+            org.springframework.test.web.servlet.request.RequestPostProcessor actor,
+            String view, int page, int size, int total, String... ids) throws Exception {
+        var result = mockMvc.perform(get("/api/v1/appointments").param("view", view)
+                        .param("page", String.valueOf(page)).param("size", String.valueOf(size)).with(actor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(total))
+                .andExpect(jsonPath("$.content.length()").value(ids.length));
+        for (int i = 0; i < ids.length; i++) {
+            result.andExpect(jsonPath("$.content[" + i + "].id").value(ids[i]));
+        }
+    }
+
+    @Test
     void administratorListsCanBePagedWithoutLosingRowsAndStayAdministratorOnly() throws Exception {
         for (int i = 0; i < 3; i++) {
             auditEvents.saveAndFlush(new com.mednet.admin.data.AdminAuditEventEntity(

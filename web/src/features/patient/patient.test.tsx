@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { careTeamFrom } from "./care-team";
-import { formatDuration, formatHeaderDate, formatWhen, greeting, nextAppointment, recordCategoryLabel, sortAppointments } from "./format";
+import { formatDuration, formatHeaderDate, formatWhen, greeting, nextAppointment, recordCategoryLabel } from "./format";
 import { recentMedicalActivity } from "./overview";
 import type { Appointment, ClinicalRecord, LabResult } from "./patient-api";
 
@@ -64,11 +64,6 @@ describe("appointment ordering", () => {
     expect(nextAppointment([list[2], list[3]], now)).toBeUndefined();
   });
 
-  it("splits upcoming from past and closed", () => {
-    const { upcoming, past } = sortAppointments(list, now);
-    expect(upcoming.map((item) => item.id)).toEqual(["soon", "later"]);
-    expect(past.map((item) => item.id)).toEqual(["cancelled", "ended", "past"]);
-  });
 });
 
 describe("care team", () => {

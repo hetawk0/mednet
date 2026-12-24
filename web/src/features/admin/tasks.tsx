@@ -10,6 +10,7 @@ import { DescriptionList } from "@/components/ui/lists";
 import { Pagination } from "@/components/ui/pagination";
 import { StateMessage } from "@/components/ui/state-message";
 import { Tabs } from "@/components/ui/tabs";
+import { fetchAllPages } from "@/features/workspace/fetch-all";
 import { LIST_PAGE_SIZE, usePageFor } from "@/features/workspace/paging";
 import { ErrorRow, LoadingRows } from "@/features/workspace/states";
 import { actionError, useResource } from "@/features/workspace/use-resource";
@@ -208,10 +209,13 @@ function PatientRequestRecord({
   const assignable = open && !assigned;
   const cancellable = open || request.status === "IN_PROGRESS";
   const staff = useResource(
-    (signal) => adminApi.accounts(0, 100, { accountType: meta.staff, status: "ACTIVE", emailVerified: "true" }, signal),
+    async (signal) =>
+      assignable
+        ? fetchAllPages((page, size) => adminApi.accounts(page, size, { accountType: meta.staff, status: "ACTIVE", emailVerified: "true" }, signal))
+        : [],
     assignable ? `staff-${meta.staff}` : "closed",
   );
-  const staffOptions = assignable && staff.resource.state === "ready" ? staff.resource.data.content : [];
+  const staffOptions = assignable && staff.resource.state === "ready" ? staff.resource.data : [];
 
   async function changeStatus() {
     if (!pending) return;

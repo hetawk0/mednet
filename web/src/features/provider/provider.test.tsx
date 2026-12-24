@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Appointment } from "@/features/patient/patient-api";
 import { applicationStatus } from "./application";
-import { availableActions, groupProviderAppointments, needsResponse } from "./appointments";
+import { availableActions, needsResponse } from "./appointments";
 import { todaysSchedule } from "./overview";
 import { doctorGreeting } from "./provider-workspace";
 import { liberiaInstant } from "./schedule";
@@ -48,21 +48,6 @@ describe("provider appointment state", () => {
     for (const closed of ["CANCELLED", "DECLINED", "COMPLETED"]) {
       expect(Object.values(availableActions(appt("x", closed, "2026-10-12T09:00:00Z"), now)).some(Boolean)).toBe(false);
     }
-  });
-
-  it("groups requests, upcoming and history", () => {
-    const list = [
-      appt("req", "PENDING", "2026-10-13T09:00:00Z"),
-      appt("up", "CONFIRMED", "2026-10-12T09:00:00Z"),
-      appt("mine", "RESCHEDULE_REQUESTED", "2026-10-14T09:00:00Z", { rescheduleRequestedBy: "PROVIDER" }),
-      appt("ended", "CONFIRMED", "2026-10-10T09:00:00Z"),
-      appt("done", "COMPLETED", "2026-10-09T09:00:00Z"),
-      appt("declined", "DECLINED", "2026-10-15T09:00:00Z"),
-    ];
-    const { requests, upcoming, history } = groupProviderAppointments(list, now);
-    expect(requests.map((a) => a.id)).toEqual(["req"]);
-    expect(upcoming.map((a) => a.id)).toEqual(["up", "mine"]);
-    expect(history.map((a) => a.id)).toEqual(["declined", "ended", "done"]);
   });
 
   it("builds today's schedule in Liberia time", () => {

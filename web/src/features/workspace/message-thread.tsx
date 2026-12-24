@@ -60,7 +60,15 @@ export function MessageThread({
     const first = await loadPage(0, PAGE_SIZE, signal);
     if (first.totalPages <= 1) return { messages: first.content, nextOlderPage: null };
     const last = await loadPage(first.totalPages - 1, PAGE_SIZE, signal);
-    return { messages: last.content, nextOlderPage: last.number - 1 };
+    let { content: messages, number: oldest } = last;
+    // Pages run oldest first, so the newest one can hold a single message: show the one before it too.
+    if (messages.length < last.size && oldest > 0) {
+      const previous = oldest === 1 ? first : await loadPage(oldest - 1, PAGE_SIZE, signal);
+      const seen = new Set(messages.map((message) => message.id));
+      messages = [...previous.content.filter((message) => !seen.has(message.id)), ...messages];
+      oldest -= 1;
+    }
+    return { messages, nextOlderPage: oldest > 0 ? oldest - 1 : null };
   }, threadKey);
   const [body, setBody] = useState("");
   const [error, setError] = useState("");

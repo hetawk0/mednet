@@ -18,8 +18,15 @@ export function useDebouncedValue<T>(value: T, delay = 300): T {
  */
 export function usePageFor(filterKey: string): [number, (page: number) => void] {
   const [state, setState] = useState({ filterKey, page: 0 });
+  // Forget the old page, so returning to an earlier filter also starts at the first page.
+  if (state.filterKey !== filterKey) setState({ filterKey, page: 0 });
   const page = state.filterKey === filterKey ? state.page : 0;
   return [page, (next: number) => setState({ filterKey, page: Math.max(0, next) })];
+}
+
+/** The last page that exists when `page` is past the end (its rows were removed), otherwise null. */
+export function pageBeyondEnd(page: number, totalPages: number): number | null {
+  return page > 0 && page >= totalPages ? Math.max(0, totalPages - 1) : null;
 }
 
 /** Server pages hold at most this many rows (the API refuses more than 100). */
