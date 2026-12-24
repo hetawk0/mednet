@@ -1,5 +1,6 @@
 import { Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
+import { EkdCredit } from "./ekd-credit";
 import { PUBLIC_FOOTER_COLUMNS } from "./public-nav";
 import { PUBLIC_CONTACT } from "./public-contact";
 import { Wordmark } from "./wordmark";
@@ -71,6 +72,7 @@ export function PublicFooter() {
         </section>
         <div className="mt-8 flex flex-col gap-2 border-t border-border pt-5 text-caption text-text-muted sm:flex-row sm:justify-between">
           <span>&copy; {new Date().getFullYear()} MedNet.</span>
+          <EkdCredit />
           <span>English &middot; Liberia</span>
         </div>
       </div>
