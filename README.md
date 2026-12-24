@@ -1,5 +1,7 @@
 # MedNet
 
+![Screenshot of the mednet home page](docs/screenshot.webp)
+
 MedNet is a two-service application: a Spring Boot API (`/`) and a Next.js web client (`web/`). The web service serves the public site and `/admin`; the API owns account authentication, session cookies, email verification, password recovery, MedNet roles, health checks, and PostgreSQL-backed workflows. Authentication messages are sent directly through EKDSend.
 
 ## Prerequisites
