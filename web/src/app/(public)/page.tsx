@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HomeDirectory } from "@/features/home/home-directory";
 import { HomeHero } from "@/features/home/home-hero";
 import { HomeAssurances, HomeSteps } from "@/features/home/home-sections";
+import { JsonLd } from "@/components/seo/json-ld";
 
 export const metadata: Metadata = {
   description:
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <main id="main-content">
+      <JsonLd />
       <HomeHero />
       <div className="bg-surface">
         <HomeDirectory />
